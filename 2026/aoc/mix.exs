@@ -29,7 +29,8 @@ defmodule Aoc.MixProject do
       {:cll, "~> 0.2.0"},
       {:math, "~> 0.7.0"},
       {:fixpoint, "~> 0.22.7"},
-      {:dantzig, "~> 0.2.0"}
+      {:dantzig, "~> 0.2.0"},
+      {:lynx, "~> 0.2.0", only: :test}
     ]
   end
 end

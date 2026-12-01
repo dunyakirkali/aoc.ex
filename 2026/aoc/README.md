@@ -2,6 +2,19 @@
 
 **TODO: Add description**
 
+## Tests
+
+Install [Elan](https://github.com/leanprover/elan) and make sure `lake` is on your
+`PATH`. Elan uses the Lean version pinned in `lean-toolchain` to build Lynx and
+check a test-side model of the Day 1 ranked product. ExUnit compares the model
+with both solvers on an input with distinct frequencies.
+
+```sh
+mix deps.get
+mix test
+mix test --only laws
+```
+
 ## Installation
 
 If [available in Hex](https://hex.pm/docs/publish), the package can be installed
