@@ -9,7 +9,7 @@ defmodule Aoc.Day1 do
     |> Enum.sort_by(fn {_k, v} -> v end, :desc)
     |> Enum.take(3)
     |> Enum.map(fn {k, _v} -> k end)
-    |> Enum.reduce(1, fn v, acc -> acc * v end)
+    |> Enum.product()
   end
 
   @doc """
@@ -22,7 +22,7 @@ defmodule Aoc.Day1 do
     |> Enum.sort_by(fn {_k, v} -> v end, :asc)
     |> Enum.take(3)
     |> Enum.map(fn {k, _v} -> k end)
-    |> Enum.reduce(1, fn v, acc -> acc * v end)
+    |> Enum.product()
   end
 
   def input(filename) do
