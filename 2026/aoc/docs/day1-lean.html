@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>What Lean checks in Day 1</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #f7f5ee;
+      --ink: #17243b;
+      --muted: #4a576a;
+      --line: #d3d9d4;
+      --accent: #006451;
+      --highlight: #ddf1e7;
+      --dark: #17243b;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font: 1.0625rem/1.65 system-ui, sans-serif;
+    }
+
+    .wrap { width: min(100% - 2.5rem, 64rem); margin-inline: auto; }
+    header { background: var(--dark); color: #fff; padding: clamp(2.5rem, 7vw, 6rem) 0; }
+    .context { color: #a9e3ce; margin: 0 0 1rem; font-size: .9rem; }
+    h1, h2 { font-family: Georgia, serif; font-weight: 400; line-height: 1.08; }
+    h1 { font-size: clamp(2.9rem, 8vw, 6rem); letter-spacing: -.055em; margin: 0; }
+    h2 { font-size: clamp(1.9rem, 4vw, 3rem); margin: 0 0 1rem; letter-spacing: -.035em; }
+    header .summary { max-width: 39rem; margin: 1.5rem 0 0; color: #e0e8f5; font-size: 1.16rem; }
+    main > section { padding-block: clamp(2.25rem, 5vw, 4rem); border-bottom: 1px solid var(--line); }
+    p { max-width: 68ch; margin: .75rem 0; }
+    h3 { font-size: 1rem; margin: 0 0 .4rem; }
+    code { font: .9em ui-monospace, monospace; overflow-wrap: anywhere; }
+    a { color: var(--accent); text-underline-offset: .2em; }
+    :focus-visible { outline: 3px solid #006451; outline-offset: 4px; }
+
+    .example {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: clamp(1.5rem, 5vw, 4rem);
+      align-items: start;
+    }
+    .demo { background: #fff; border: 1px solid var(--line); border-radius: .75rem; padding: 1.25rem; }
+    fieldset { border: 0; padding: 0; margin: 0 0 1rem; min-inline-size: 0; }
+    legend { margin-bottom: .35rem; font-weight: 650; }
+    fieldset label { display: inline-flex; gap: .35rem; align-items: center; margin-inline-end: .9rem; }
+    input { accent-color: var(--accent); }
+    .ranking { list-style: none; padding: 0; margin: 0; display: grid; gap: .4rem; }
+    .ranking li {
+      display: grid;
+      grid-template-columns: 2rem 1fr auto;
+      align-items: center;
+      gap: .5rem;
+      padding: .4rem .65rem;
+      border-radius: .3rem;
+      font-size: .95rem;
+    }
+    .ranking .selected { background: var(--highlight); }
+    .ranking .marker { color: var(--muted); font-size: .8rem; }
+    output { display: block; margin-top: .8rem; font: 650 1.3rem/1.5 ui-monospace, monospace; }
+
+    .steps { list-style: none; padding: 0; margin: 1.5rem 0; border-left: 2px solid #7ab59f; }
+    .steps li { padding: .5rem 0 .8rem 1.2rem; }
+    .steps p { margin: 0; }
+    .steps code { color: var(--accent); }
+    details { background: #fff; border: 1px solid var(--line); border-radius: .5rem; }
+    summary { cursor: pointer; font-weight: 650; padding: .7rem 1rem; }
+    pre { overflow: auto; background: var(--dark); color: #f1f5ff; padding: 1rem; margin: 0; line-height: 1.5; }
+    details pre { border-radius: 0 0 .45rem .45rem; }
+    pre code { overflow-wrap: normal; }
+    .checks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; }
+    .checks article { border-top: 3px solid #7ab59f; padding-top: .9rem; }
+    .checks p { margin: 0; }
+    footer { padding-block: 1.75rem 2.5rem; color: var(--muted); font-size: .95rem; }
+    @media (max-width: 42rem) {
+      .example, .checks { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <p class="context">Advent of Code 2026 · Day 1</p>
+      <h1>What Lean checks</h1>
+      <p class="summary">Day 1 picks three values by frequency and multiplies them. Lean proves the multiplication rule for the test model across every input allowed by the law.</p>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="example" aria-labelledby="example-heading">
+      <div>
+        <h2 id="example-heading">Start with a ranked list</h2>
+        <p>Each pair holds a value and its frequency. Part 1 starts with the most frequent values, and Part 2 starts with the least frequent. The model multiplies the first three <em>values</em> in the resulting order.</p>
+        <p>This is the input used by the ExUnit comparison. Flip the ranking to see which value falls outside the first three.</p>
+      </div>
+      <div class="demo">
+        <fieldset>
+          <legend>Rank by frequency</legend>
+          <label><input type="radio" name="part" value="1" checked> Most first</label>
+          <label><input type="radio" name="part" value="2"> Least first</label>
+        </fieldset>
+        <ol class="ranking" aria-label="Ranked values">
+          <li class="selected" data-value="7"><strong>7</strong><span>4 occurrences</span><span class="marker">Included</span></li>
+          <li class="selected" data-value="5"><strong>5</strong><span>3 occurrences</span><span class="marker">Included</span></li>
+          <li class="selected" data-value="3"><strong>3</strong><span>2 occurrences</span><span class="marker">Included</span></li>
+          <li data-value="2"><strong>2</strong><span>1 occurrence</span><span class="marker">Skipped</span></li>
+        </ol>
+        <output aria-live="polite">7 × 5 × 3 = 105</output>
+      </div>
+    </section>
+
+    <section aria-labelledby="proof-heading">
+      <h2 id="proof-heading">From an Elixir law to a Lean proof</h2>
+      <p>Lean is a theorem prover. Here it checks a mathematical claim about the Elixir code that Lynx translates. The law’s <code>requires:</code> becomes a hypothesis. Its <code>expects:</code> becomes the goal that the translated expectation returns <code>true</code> successfully.</p>
+      <ol class="steps">
+        <li>
+          <h3>Unpack the input checks</h3>
+          <p>The first <code>simp</code> unfolds the hypothesis into three integer checks and a check that the tail is a list.</p>
+        </li>
+        <li>
+          <h3>Turn Erlang terms into symbolic integers</h3>
+          <p><code>cases term</code> considers the possible kinds of Erlang term. The integer check rules out the other cases. Each <code>obtain</code> rewrites one value as an integer term carrying an arbitrary Lean integer.</p>
+        </li>
+        <li>
+          <h3>Reduce the model and the expected result</h3>
+          <p>The last <code>simp</code> unfolds the translated helper and equality check. The one-, two-, and three-value cases reduce to matching expressions. The tail after the third pair and the counts can vary freely within the law’s domain.</p>
+        </li>
+      </ol>
+      <p>Lean’s kernel checks the proof term built by these tactics. The separate <code>empty_ranking</code> law uses <code>rfl</code>, since evaluating the translated expectation for an empty list yields the required result directly.</p>
+      <details>
+        <summary>Read the Lean proof for <code>prefix_product</code></summary>
+        <pre tabindex="0" aria-label="Lean proof"><code>simp [«prefix_product:requires/7»] at requires
+have integerTerm (term : Lynx.Term)
+    (valid : Erlang.erlang.«is_integer/1» term = .ok Lynx.Term.true) :
+    ∃ n, term = .integer n := by
+  cases term &lt;;&gt; simp [Erlang.erlang.«is_integer/1», Lynx.Term.true] at valid ⊢
+obtain ⟨a, rfl⟩ := integerTerm a requires.1.1.1
+obtain ⟨b, rfl⟩ := integerTerm b requires.1.1.2
+obtain ⟨c, rfl⟩ := integerTerm c requires.1.2
+simp [«prefix_product:ensures/7», «ranked_product/1», Erlang.erlang.«==/2»]</code></pre>
+      </details>
+    </section>
+
+    <section aria-labelledby="scope-heading">
+      <h2 id="scope-heading">What each check covers</h2>
+      <div class="checks">
+        <article>
+          <h3>Lynx and Lean</h3>
+          <p>The private test model takes an already ranked list. The laws prove its integer product rule for any valid prefix, including the empty case.</p>
+        </article>
+        <article>
+          <h3>ExUnit</h3>
+          <p>ExUnit runs the actual solvers on the four-value input above and compares their answers with the model. The example and puzzle-input tests also exercise frequency counting, sorting, and multiplication end to end.</p>
+        </article>
+      </div>
+      <p>Run the proof group with <code>mix test --only laws</code> after installing the pinned Lean toolchain.</p>
+    </section>
+  </main>
+
+  <footer class="wrap">
+    <a href="../test/aoc/day1_laws_test.exs">Day 1 test source</a> ·
+    <a href="https://github.com/josevalim/lynx#readme">Lynx documentation</a> ·
+    <a href="https://lean-lang.org/about/">About Lean</a>
+  </footer>
+
+  <script>
+    const ranking = document.querySelector(".ranking");
+    const descending = Array.from(ranking.children);
+    const ascending = descending.slice().reverse();
+    const result = document.querySelector("output");
+
+    for (const control of document.querySelectorAll('input[name="part"]')) {
+      control.addEventListener("change", () => {
+        const rows = control.value === "1" ? descending : ascending;
+        const values = rows.slice(0, 3).map(row => Number(row.dataset.value));
+        rows.forEach((row, index) => {
+          const included = index < 3;
+          row.classList.toggle("selected", included);
+          row.querySelector(".marker").textContent = included ? "Included" : "Skipped";
+          ranking.append(row);
+        });
+        result.textContent = values.join(" × ") + " = " + values.reduce((a, b) => a * b, 1);
+      });
+    }
+  </script>
+</body>
+</html>

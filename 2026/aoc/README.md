@@ -9,6 +9,9 @@ Install [Elan](https://github.com/leanprover/elan) and make sure `lake` is on yo
 check a test-side model of the Day 1 ranked product. ExUnit compares the model
 with both solvers on an input with distinct frequencies.
 
+[What Lean checks in Day 1](docs/day1-lean.html) walks through the laws and the
+solver comparison.
+
 ```sh
 mix deps.get
 mix test
