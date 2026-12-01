@@ -3,12 +3,12 @@ defmodule Day1Test do
   doctest Aoc.Day1
 
   test "Part 1" do
-    input = Aoc.Day1.input()
-    assert Aoc.Day1.part1(input) == 1139
+    input = Aoc.Day1.input("priv/day1/input.txt")
+    assert Aoc.Day1.part1(input) == 43_206_436
   end
 
   test "Part 2" do
-    input = Aoc.Day1.input()
-    assert Aoc.Day1.part2(input) == 1103
+    input = Aoc.Day1.input("priv/day1/input.txt")
+    assert Aoc.Day1.part2(input) == 69_086_280
   end
 end

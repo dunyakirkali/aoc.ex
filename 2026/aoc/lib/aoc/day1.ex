@@ -1,38 +1,32 @@
 defmodule Aoc.Day1 do
   @doc """
-      iex> Aoc.Day1.part1([199, 200, 208,210,200,207,240,269,260,263])
-      7
+      iex> "priv/day1/example.txt" |> Aoc.Day1.input() |> Aoc.Day1.part1()
+      186276
   """
   def part1(list) do
     list
-    |> Stream.chunk_every(2, 1, :discard)
-    |> Stream.map(fn [p, n] ->
-      if n > p do
-        :inc
-      else
-        :dec
-      end
-    end)
-    |> Enum.count(fn x ->
-      x == :inc
-    end)
+    |> Enum.frequencies()
+    |> Enum.sort_by(fn {_k, v} -> v end, :desc)
+    |> Enum.take(3)
+    |> Enum.map(fn {k, _v} -> k end)
+    |> Enum.reduce(1, fn v, acc -> acc * v end)
   end
 
   @doc """
-      iex> Aoc.Day1.part2([199, 200, 208,210,200,207,240,269,260,263])
-      5
+      iex> "priv/day1/example.txt" |> Aoc.Day1.input() |> Aoc.Day1.part2()
+      193050
   """
   def part2(list) do
     list
-    |> Stream.chunk_every(3, 1, :discard)
-    |> Stream.map(fn l ->
-      Enum.sum(l)
-    end)
-    |> part1()
+    |> Enum.frequencies()
+    |> Enum.sort_by(fn {_k, v} -> v end, :asc)
+    |> Enum.take(3)
+    |> Enum.map(fn {k, _v} -> k end)
+    |> Enum.reduce(1, fn v, acc -> acc * v end)
   end
 
-  def input() do
-    "priv/day1/input.txt"
+  def input(filename) do
+    filename
     |> File.read!()
     |> String.split("\n", trim: true)
     |> Stream.map(&String.to_integer/1)
