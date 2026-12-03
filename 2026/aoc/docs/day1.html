@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Day 1 · Count, rank, multiply</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #f7f5ee;
+      --ink: #17243b;
+      --muted: #4a576a;
+      --line: #c9d1cb;
+      --accent: #006451;
+      --wash: #ddf1e7;
+    }
+
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--paper); color: var(--ink); font: 1rem/1.6 system-ui, sans-serif; }
+    .wrap { width: min(100% - 2rem, 64rem); margin-inline: auto; }
+    header { background: var(--ink); color: white; padding-block: clamp(2rem, 6vw, 4rem); }
+    header p { color: #e0e8f5; }
+    .context { color: #a9e3ce; margin-top: 0; font-size: .9rem; }
+    h1, h2 { font: 400 clamp(2rem, 6vw, 4.5rem)/1.08 Georgia, serif; margin: 0; }
+    h2 { font-size: clamp(1.65rem, 4vw, 2.45rem); }
+    h3 { font-size: 1rem; margin: 0 0 .45rem; }
+    p { max-width: 70ch; margin: .7rem 0; }
+    main > section { padding-block: clamp(1.5rem, 5vw, 3rem); border-bottom: 1px solid var(--line); }
+    a { color: var(--accent); text-underline-offset: .2em; }
+    :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+    code { font: .9em ui-monospace, monospace; overflow-wrap: anywhere; }
+    .demo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; gap: 1rem 1.5rem; margin-top: 1rem; }
+    .buttons, .modes, .stream { display: flex; flex-wrap: wrap; gap: .5rem; }
+    .buttons { margin-block: .75rem; }
+    .field { display: grid; gap: .25rem; }
+    label[for], legend { font-weight: 650; }
+    fieldset { border: 0; padding: 0; margin: 0 0 1rem; min-width: 0; }
+    legend { margin-bottom: .25rem; }
+    textarea, button, .modes label { font: inherit; color: inherit; min-height: 2.75rem; border: 1px solid #87978f; border-radius: .4rem; background: white; padding: .4rem .7rem; }
+    textarea { font-family: ui-monospace, monospace; width: 100%; resize: vertical; }
+    button, .modes label { cursor: pointer; }
+    button[aria-disabled="true"] { opacity: .58; cursor: default; }
+    input { accent-color: var(--accent); }
+    input[type="range"] { width: 100%; min-height: 2.75rem; margin: 0; }
+    .modes label { display: flex; align-items: center; gap: .45rem; }
+    .modes input { margin: 0; }
+    .modes label:has(:checked) { background: var(--wash); border-color: var(--accent); }
+    .primary { background: var(--accent); border-color: var(--accent); color: white; }
+    .stream { list-style: none; padding: 0; margin: .5rem 0 1rem; gap: .35rem; }
+    .stream li { min-width: 2rem; padding: .15rem .35rem; color: var(--muted); line-height: 1.4; text-align: center; border: 1px solid var(--line); border-radius: .3rem; }
+    .stream .seen { color: var(--ink); background: var(--wash); }
+    .stream [aria-current] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+    .readout { padding: 1rem; background: white; border: 1px solid var(--line); border-radius: .75rem; }
+    .ranking { list-style: none; padding: 0; margin: .5rem 0 1rem; }
+    .ranking li { display: grid; grid-template-columns: minmax(4ch, auto) minmax(1.5rem, 1fr) 2ch 4ch; align-items: center; gap: .6rem; padding: .4rem 0; border-top: 1px solid var(--line); }
+    .number { font-family: ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+    .track { height: .55rem; background: #e1e6e3; border-radius: 1rem; }
+    .bar { width: var(--frequency); height: 100%; background: #738381; border-radius: inherit; }
+    .selected .bar { background: var(--accent); }
+    .marker { color: var(--accent); font-size: .875rem; }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    .help, #cursor-status, #tie { color: var(--muted); font-size: .9rem; }
+    #input-error { color: #a02020; }
+    #result { margin-bottom: 0; color: var(--accent); font: 700 clamp(1.1rem, 3vw, 1.5rem)/1.45 ui-monospace, monospace; overflow-wrap: anywhere; }
+    #formula { margin: .15rem 0; }
+    dl { margin-bottom: 0; }
+    dt { font-weight: 650; }
+    dd { margin: .2rem 0 .9rem; }
+    footer { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; padding-block: 1.25rem 2rem; }
+    @media (max-width: 44rem) { .demo { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <p class="context">Advent of Code 2026 · Day 1</p>
+      <h1>Count, rank, multiply</h1>
+      <p>Count how often each number appears. Part 1 chooses the three most frequent numbers. Part 2 chooses the three least frequent. Multiply those numbers to get the answer.</p>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section aria-labelledby="explore-heading">
+      <h2 id="explore-heading">Watch the counts change</h2>
+      <div class="demo">
+        <div>
+          <div class="field">
+            <label for="numbers">Input numbers</label>
+            <textarea id="numbers" rows="3" maxlength="1200" spellcheck="false" aria-describedby="input-help">57 57 55 57 76 78 57 45 43 78 43 76 43 78 57 45 57 76 43 43 76</textarea>
+          </div>
+          <p id="input-help" class="help">Use space-separated integers, up to 60 numbers of 12 digits each.</p>
+          <p id="input-error" role="alert" hidden></p>
+          <div class="field">
+            <label for="prefix">How many numbers to count</label>
+            <input id="prefix" type="range" min="0" max="21" value="21" aria-describedby="cursor-status">
+          </div>
+          <p id="cursor-status"></p>
+          <ol id="stream" class="stream number" aria-label="Numbers in input order"></ol>
+          <div class="buttons">
+            <button type="button" class="primary" id="next">Count next</button>
+            <button type="button" id="restart">Restart count</button>
+            <button type="button" id="restore">Restore example</button>
+          </div>
+        </div>
+        <div class="readout">
+          <fieldset>
+            <legend>Rank by frequency</legend>
+            <div class="modes">
+              <label><input type="radio" name="part" value="1" checked> Part 1 · Most first</label>
+              <label><input type="radio" name="part" value="2"> Part 2 · Least first</label>
+            </div>
+          </fieldset>
+          <h3 id="ranking-heading">Numbers ranked by count</h3>
+          <ol id="ranking" class="ranking" aria-labelledby="ranking-heading"></ol>
+          <p id="tie" hidden>The cutoff falls inside a tie. This page puts the smaller value first in a tie. The Elixir solver sorts only by count, so its pick can depend on the map’s iteration order.</p>
+          <div aria-live="polite" aria-atomic="true">
+            <p id="product-label"></p>
+            <p id="formula" class="number"></p>
+            <p id="result"></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section aria-labelledby="code-heading">
+      <h2 id="code-heading">How Elixir computes it</h2>
+      <dl>
+        <dt>Read the numbers</dt>
+        <dd><code>input/1</code> splits the file into nonempty lines. <code>Stream.map/2</code> converts each line to an integer as the solver reads it.</dd>
+        <dt>Count occurrences</dt>
+        <dd><code>Enum.frequencies/1</code> builds a map from each distinct number to its count. The six occurrences of <code>57</code> become a single entry, <code>{57, 6}</code>.</dd>
+        <dt>Sort and take three</dt>
+        <dd><code>Enum.sort_by/3</code> sorts by the counts. Part 1 uses <code>:desc</code> and Part 2 uses <code>:asc</code>. <code>Enum.take/2</code> takes the first three entries, or all entries if there are fewer.</dd>
+        <dt>Multiply the values</dt>
+        <dd><code>Enum.map/2</code> extracts the original numbers, then <code>Enum.product/1</code> multiplies them. In Part 1, the example gives <code>57 × 43 × 76 = 186276</code>.</dd>
+      </dl>
+    </section>
+    <footer>
+      <a href="../lib/aoc/day1.ex">Read the Elixir solution</a>
+      <a href="day1-lean.html">See what Lean checks</a>
+    </footer>
+  </main>
+
+  <script>
+    const get = id => document.getElementById(id);
+    const input = get('numbers');
+    const fixture = input.defaultValue;
+    const prefix = get('prefix');
+    const modes = document.querySelectorAll('input[name="part"]');
+    const stream = get('stream');
+    const ranking = get('ranking');
+    const next = get('next');
+    const restart = get('restart');
+    let numbers = [];
+    let valid = true;
+
+    function tile(value, index, counted) {
+      const item = document.createElement('li');
+      item.textContent = value;
+      item.classList.toggle('seen', index < counted);
+      if (index === counted) item.setAttribute('aria-current', 'step');
+      return item;
+    }
+
+    function row([value, frequency], index, maxFrequency) {
+      const item = document.createElement('li');
+      const selected = index < 3;
+      item.classList.toggle('selected', selected);
+      const number = document.createElement('strong');
+      number.className = 'number';
+      number.textContent = value;
+      const track = document.createElement('div');
+      track.className = 'track';
+      track.setAttribute('aria-hidden', 'true');
+      const bar = document.createElement('div');
+      bar.className = 'bar';
+      bar.style.setProperty('--frequency', `${100 * frequency / maxFrequency}%`);
+      track.append(bar);
+      const count = document.createElement('span');
+      count.className = 'number';
+      count.textContent = frequency;
+      const unit = document.createElement('span');
+      unit.className = 'sr-only';
+      unit.textContent = frequency === 1 ? ' occurrence' : ' occurrences';
+      count.append(unit);
+      const marker = document.createElement('span');
+      marker.className = 'marker';
+      marker.textContent = selected ? 'Used' : '';
+      item.append(number, track, count, marker);
+      return item;
+    }
+
+    function render() {
+      const counted = Number(prefix.value);
+      const complete = counted === numbers.length;
+      const direction = modes[0].checked ? -1 : 1;
+      const frequencies = new Map();
+      for (const number of numbers.slice(0, counted)) {
+        frequencies.set(number, (frequencies.get(number) ?? 0) + 1);
+      }
+      const ranked = [...frequencies].sort(([a, first], [b, second]) => {
+        return direction * (first - second) || (a < b ? -1 : 1);
+      });
+      const maxFrequency = Math.max(0, ...frequencies.values());
+      const factors = ranked.slice(0, 3).map(([number]) => number);
+      const product = factors.reduce((result, number) => result * number, 1n);
+      const cutoffTie = ranked.length > 3 && ranked[2][1] === ranked[3][1];
+      stream.replaceChildren(...numbers.map((number, i) => tile(number, i, counted)));
+      ranking.replaceChildren(...ranked.map((entry, i) => row(entry, i, maxFrequency)));
+      get('tie').hidden = !cutoffTie;
+      prefix.setAttribute('aria-valuetext', `${counted} of ${numbers.length} counted`);
+      get('cursor-status').textContent = valid
+        ? `Counted ${counted} of ${numbers.length} numbers.${complete ? '' : ` Next number is ${numbers[counted]}.`}`
+        : '';
+      get('product-label').textContent = valid ? (complete ? 'Answer for this input' : 'Product so far') : '';
+      get('formula').textContent = !valid ? '' : factors.length ? factors.join(' × ') : 'Empty product';
+      get('result').textContent = valid ? `= ${product.toLocaleString('en-US')}` : '';
+      next.setAttribute('aria-disabled', complete);
+      restart.setAttribute('aria-disabled', counted === 0);
+    }
+
+    function load() {
+      const trimmed = input.value.trim();
+      const tokens = trimmed ? trimmed.split(/\s+/) : [];
+      valid = tokens.length <= 60 && tokens.every(token => /^[+-]?\d{1,12}$/.test(token));
+      const error = get('input-error');
+      input.setAttribute('aria-invalid', !valid);
+      error.hidden = valid;
+      error.textContent = valid ? '' : 'Enter up to 60 whole numbers, each with at most 12 digits.';
+      numbers = valid ? tokens.map(token => BigInt(token)) : [];
+      prefix.disabled = numbers.length === 0;
+      prefix.max = numbers.length;
+      prefix.value = numbers.length;
+      render();
+    }
+
+    input.addEventListener('input', load);
+    prefix.addEventListener('input', render);
+    modes.forEach(mode => mode.addEventListener('change', render));
+    next.addEventListener('click', () => {
+      if (Number(prefix.value) === numbers.length) return;
+      prefix.valueAsNumber += 1;
+      render();
+    });
+    restart.addEventListener('click', () => {
+      prefix.value = 0;
+      render();
+    });
+    get('restore').addEventListener('click', () => {
+      input.value = fixture;
+      load();
+    });
+    load();
+  </script>
+</body>
+</html>
