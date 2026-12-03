@@ -24,7 +24,7 @@ defmodule Aoc.MixProject do
       {:nimble_parsec, "~> 1.4.2"},
       {:memoize, "~> 1.4.5"},
       {:poison, "~> 6.0.0"},
-      {:comb, git: "https://github.com/tallakt/comb.git"},
+      {:scomb, "~> 0.3"},
       {:flow, "~> 1.2.4"},
       {:cll, "~> 0.2.0"},
       {:math, "~> 0.7.0"},
