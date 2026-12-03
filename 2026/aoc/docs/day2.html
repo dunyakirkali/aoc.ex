@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Day 2 · The color wheel</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #f7f5ee;
+      --ink: #17243b;
+      --muted: #4a576a;
+      --line: #c9d1cb;
+      --accent: #006451;
+      --wash: #ddf1e7;
+    }
+
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--paper); color: var(--ink); font: 1rem/1.6 system-ui, sans-serif; }
+    .wrap { width: min(100% - 2rem, 64rem); margin-inline: auto; }
+    header { background: var(--ink); color: #fff; padding-block: clamp(2rem, 6vw, 4rem); }
+    header p { color: #e0e8f5; }
+    .context { color: #a9e3ce; margin-top: 0; font-size: .9rem; }
+    h1, h2 { font: 400 clamp(2rem, 6vw, 4.5rem)/1.08 Georgia, serif; margin: 0; }
+    h2 { font-size: clamp(1.65rem, 4vw, 2.45rem); }
+    p { max-width: 70ch; margin: .7rem 0; }
+    main > section { padding-block: clamp(1.5rem, 5vw, 3rem); border-bottom: 1px solid var(--line); }
+    a { color: var(--accent); text-underline-offset: .2em; }
+    :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+    code { font: .9em ui-monospace, monospace; overflow-wrap: anywhere; }
+    input, select, button { font: inherit; color: inherit; }
+    input, select, button, .modes label { min-height: 2.75rem; border: 1px solid #87978f; border-radius: .4rem; background: white; padding: .4rem .7rem; }
+    button, select, .modes label { cursor: pointer; }
+    button:disabled { cursor: default; opacity: .58; }
+    .primary { background: var(--accent); border-color: var(--accent); color: white; }
+    .controls, .buttons, .modes, .targets { display: flex; flex-wrap: wrap; gap: .5rem; }
+    .controls { gap: .75rem 1rem; margin-block: 1rem; }
+    .field { display: grid; align-content: start; gap: .25rem; flex: 1 1 11rem; }
+    .field input, .field select { min-width: 0; width: 100%; }
+    .field label, legend { font-weight: 650; }
+    fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+    legend { margin-bottom: .25rem; }
+    .modes label { display: flex; align-items: center; gap: .45rem; }
+    input[type="radio"] { min-height: 0; accent-color: var(--accent); margin: 0; }
+    .modes label:has(:checked) { background: var(--wash); border-color: var(--accent); }
+    #input-error { color: #a02020; }
+    .demo { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); align-items: center; gap: 1.5rem; margin-top: 1.25rem; }
+    .wheel { position: relative; width: min(100%, 22rem); aspect-ratio: 1; margin: auto; }
+    .ring { position: absolute; inset: 12%; border: 2px solid var(--line); border-radius: 50%; }
+    .hub { position: absolute; inset: 30%; display: grid; justify-items: center; align-content: center; text-align: center; }
+    .hub strong { font-size: clamp(1.6rem, 5vw, 2.65rem); line-height: 1.15; font-variant-numeric: tabular-nums; }
+    .hub span { color: var(--muted); font-size: .875rem; }
+    .stop {
+      position: absolute; left: var(--x); top: var(--y); transform: translate(-50%, -50%);
+      width: 17%; aspect-ratio: 1; display: grid; justify-items: center; align-content: center;
+      line-height: 1.15; background: var(--swatch); border: 1px solid #87978f; border-radius: 50%;
+    }
+    .stop strong { font: 700 1.2rem ui-monospace, monospace; }
+    .stop small { font-size: .75rem; }
+    .stop.current { outline: 3px solid var(--ink); outline-offset: 3px; }
+    [data-color="r"] { --swatch: #f9d1d2; }
+    [data-color="o"] { --swatch: #f8d3ad; }
+    [data-color="y"] { --swatch: #f6e5a0; }
+    [data-color="g"] { --swatch: #c5e8ca; }
+    [data-color="b"] { --swatch: #c8dff8; }
+    [data-color="v"] { --swatch: #e4d3f4; }
+    .readout { background: #fff; border: 1px solid var(--line); border-radius: .75rem; padding: 1rem; }
+    .readout h3 { margin: 0; font-size: 1rem; }
+    .targets { list-style: none; padding: 0; margin: .55rem 0 .75rem; }
+    .targets li { background: var(--swatch); border: 1px solid transparent; border-radius: .3rem; padding: .12rem .45rem; font: 700 .95rem/1.45 ui-monospace, monospace; }
+    .targets li[aria-current] { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink); }
+    .targets li.done { opacity: .72; }
+    .move { padding-block: .7rem; border-top: 1px solid var(--line); }
+    .move p { margin: .25rem 0; }
+    #route { color: var(--muted); }
+    .comparison { margin-top: 1rem; font-variant-numeric: tabular-nums; }
+    details { margin-top: 1rem; }
+    summary { cursor: pointer; font-weight: 650; }
+    footer { padding-block: 1.25rem 2rem; }
+    @media (max-width: 42rem) { .demo { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <p class="context">Advent of Code 2026 · Day 2</p>
+      <h1>The color wheel</h1>
+      <p>You start on red and turn clockwise. Each letter asks for the next stop of that color. Count every click, including a full six-click lap when the wheel is already on the requested color.</p>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section aria-labelledby="try-heading">
+      <h2 id="try-heading">Turn the wheel</h2>
+      <div class="controls">
+        <div class="field">
+          <label for="example">Example</label>
+          <select id="example">
+            <option value="obbvb">1 · obbvb</option>
+            <option value="roygbv">2 · roygbv</option>
+            <option value="vbgyor">3 · vbgyor</option>
+            <option value="rybryb">4 · rybryb</option>
+            <option value="vrvbvg">5 · vrvbvg</option>
+            <option value="">Custom</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="program">Requested colors</label>
+          <input id="program" value="obbvb" maxlength="24" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="color-help">
+        </div>
+        <fieldset>
+          <legend>Order</legend>
+          <div class="modes">
+            <label><input type="radio" name="part" value="1" checked> Part 1 · Input</label>
+            <label><input type="radio" name="part" value="2"> Part 2 · Longest</label>
+          </div>
+        </fieldset>
+      </div>
+      <p id="color-help">Use up to 24 letters from <code>roygbv</code>.</p>
+      <p id="input-error" role="alert" hidden>Use only the letters r, o, y, g, b and v.</p>
+
+      <div class="demo">
+        <div class="wheel" aria-hidden="true">
+          <div class="ring"></div>
+          <div class="hub"><strong id="click-count">0</strong><span>clicks so far</span><span>↻ Clockwise</span></div>
+          <div class="stop current" data-color="r" style="--x: 50%; --y: 12%"><strong>r</strong><small>6</small></div>
+          <div class="stop" data-color="o" style="--x: 83%; --y: 31%"><strong>o</strong><small>1</small></div>
+          <div class="stop" data-color="y" style="--x: 83%; --y: 69%"><strong>y</strong><small>2</small></div>
+          <div class="stop" data-color="g" style="--x: 50%; --y: 88%"><strong>g</strong><small>3</small></div>
+          <div class="stop" data-color="b" style="--x: 17%; --y: 69%"><strong>b</strong><small>4</small></div>
+          <div class="stop" data-color="v" style="--x: 17%; --y: 31%"><strong>v</strong><small>5</small></div>
+        </div>
+        <div class="readout">
+          <h3 id="queue-heading">Requests in play order</h3>
+          <ol class="targets" id="targets" aria-labelledby="queue-heading"></ol>
+          <div class="move" aria-live="polite" aria-atomic="true">
+            <p id="move-status"></p>
+            <p id="route"></p>
+          </div>
+          <div class="buttons">
+            <button type="button" class="primary" id="step">Turn 1 click</button>
+            <button type="button" id="next">Finish request</button>
+            <button type="button" id="restart">Restart</button>
+          </div>
+        </div>
+      </div>
+      <p class="comparison" id="comparison"></p>
+    </section>
+
+    <section aria-labelledby="code-heading">
+      <h2 id="code-heading">How Elixir counts the clicks</h2>
+      <p><code>input/1</code> trims the file and splits it into individual letters. <code>part1/1</code> then uses <code>Enum.reduce/3</code> to carry forward the total number of clicks, starting at zero on red.</p>
+      <p>For each target, <code>Integer.mod(target - cursor - 1, 6) + 1</code> finds the distance in the range 1–6. The <code>- 1</code> before the modulo and <code>+ 1</code> after it turn a zero-distance match into a six-click lap. The reducer adds that distance to <code>cursor</code>.</p>
+      <p>For <code>obbvb</code>, the moves cost <code>1 + 3 + 6 + 1 + 5 = 16</code> clicks. Use <strong>Finish request</strong> twice, then <strong>Turn 1 click</strong> to trace the lap between the two blue requests.</p>
+    </section>
+
+    <section aria-labelledby="sort-heading">
+      <h2 id="sort-heading">Why Part 2 sorts backward</h2>
+      <p><code>part2/1</code> sorts the requests by descending position <code>r v b g y o</code>, then runs the same reducer. With <code>rybryb</code>, that gives <code>rrbbyy</code>. The first red costs six clicks, and each repeated color adds a full lap.</p>
+      <details>
+        <summary>Why this order gives the longest run</summary>
+        <p>Give the colors positions 1 through 6, with red at 6 and the starting cursor at 0. After the first request, each move costs <code>next - previous</code> plus six whenever the next position is lower or equal. The differences cancel across the whole run, leaving <strong>the final position plus six for each lower-or-equal move</strong>.</p>
+        <p>Descending order makes every move after the first lower or equal. Any other order gives up at least one of those six-click additions. Ending on a higher color can recover at most five clicks, so descending order wins.</p>
+      </details>
+    </section>
+    <footer><a href="../lib/aoc/day2.ex">Read the Elixir solution</a></footer>
+  </main>
+
+  <script>
+    const colors = 'roygbv';
+    const names = { r: 'red', o: 'orange', y: 'yellow', g: 'green', b: 'blue', v: 'violet' };
+    const positions = { o: 1, y: 2, g: 3, b: 4, v: 5, r: 6 };
+    const wheelSize = colors.length;
+    const example = document.getElementById('example');
+    const program = document.getElementById('program');
+    const modes = document.querySelectorAll('input[name="part"]');
+    const stops = document.querySelectorAll('.stop');
+    const step = document.getElementById('step');
+    const next = document.getElementById('next');
+    const restart = document.getElementById('restart');
+    const targets = document.getElementById('targets');
+    const error = document.getElementById('input-error');
+    const count = document.getElementById('click-count');
+    const status = document.getElementById('move-status');
+    const route = document.getElementById('route');
+    const comparison = document.getElementById('comparison');
+
+    let order = [];
+    let cursor = 0;
+    let index = 0;
+    let start = 0;
+    let distance = 0;
+
+    function colorAt(clicks) {
+      return colors[clicks % wheelSize];
+    }
+
+    function clicksTo(color, from) {
+      const offset = positions[color] - from - 1;
+      return ((offset % wheelSize) + wheelSize) % wheelSize + 1;
+    }
+
+    function totalFor(sequence) {
+      return sequence.reduce((from, color) => from + clicksTo(color, from), 0);
+    }
+
+    function render() {
+      const target = order[index];
+      const remaining = start + distance - cursor;
+      count.textContent = cursor;
+      stops.forEach(stop => stop.classList.toggle('current', stop.dataset.color === colorAt(cursor)));
+      targets.replaceChildren(...order.map((color, i) => {
+        const item = document.createElement('li');
+        item.dataset.color = color;
+        item.textContent = color;
+        item.classList.toggle('done', i < index);
+        if (i === index) item.setAttribute('aria-current', 'step');
+        return item;
+      }));
+      step.disabled = next.disabled = !target;
+      restart.disabled = cursor === 0;
+
+      if (!target) {
+        status.textContent = order.length ? `Finished at ${names[colorAt(cursor)]} after ${cursor} clicks.` : 'Enter a sequence to begin.';
+        route.textContent = '';
+        return;
+      }
+
+      const path = Array.from({ length: distance + 1 }, (_, offset) => colorAt(start + offset));
+      status.textContent = `On ${names[colorAt(cursor)]} after ${cursor} clicks. ${remaining} left to ${names[target]} (request ${index + 1} of ${order.length}).`;
+      route.textContent = path.join(' → ') + (distance === wheelSize ? ' · full lap' : '');
+    }
+
+    function reset() {
+      const value = program.value.toLowerCase();
+      const invalid = /[^roygbv]/.test(value);
+      program.setAttribute('aria-invalid', String(invalid));
+      error.hidden = !invalid;
+      const original = invalid ? [] : [...value];
+      const descending = [...original].sort((a, b) => positions[b] - positions[a]);
+      order = modes[1].checked ? descending : original;
+      cursor = index = start = 0;
+      distance = order.length ? clicksTo(order[0], cursor) : 0;
+      comparison.textContent = order.length ? `Expected totals · Part 1: ${totalFor(original)} clicks · Part 2: ${totalFor(descending)} clicks` : '';
+      render();
+    }
+
+    function advance(clicks) {
+      cursor += clicks;
+      if (cursor === start + distance) {
+        index += 1;
+        start = cursor;
+        distance = index < order.length ? clicksTo(order[index], cursor) : 0;
+      }
+      const activeControl = document.activeElement;
+      render();
+      if (index === order.length && (activeControl === step || activeControl === next)) restart.focus();
+    }
+
+    step.addEventListener('click', () => advance(1));
+    next.addEventListener('click', () => advance(start + distance - cursor));
+    restart.addEventListener('click', () => {
+      reset();
+      step.focus();
+    });
+    modes.forEach(mode => mode.addEventListener('change', reset));
+    example.addEventListener('change', () => {
+      if (example.value) program.value = example.value;
+      reset();
+    });
+    program.addEventListener('input', () => {
+      const value = program.value.toLowerCase();
+      example.value = [...example.options].some(option => option.value === value) ? value : '';
+      reset();
+    });
+    reset();
+  </script>
+</body>
+</html>
