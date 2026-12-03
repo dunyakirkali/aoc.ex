@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Day 3 · Squares on a grid</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #f7f5ee;
+      --ink: #17243b;
+      --muted: #4a576a;
+      --line: #c9d1cb;
+      --accent: #006451;
+      --wash: #ddf1e7;
+      --pair: #2959a3;
+      --missing: #a33432;
+    }
+
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--paper); color: var(--ink); font: 1rem/1.6 system-ui, sans-serif; }
+    .wrap { width: min(100% - 2rem, 64rem); margin-inline: auto; }
+    header { background: var(--ink); color: white; padding-block: clamp(2rem, 6vw, 4rem); }
+    header p { color: #e0e8f5; }
+    .context { color: #a9e3ce; margin-top: 0; font-size: .9rem; }
+    h1, h2 { font: 400 clamp(2rem, 6vw, 4.5rem)/1.08 Georgia, serif; margin: 0; }
+    h2 { font-size: clamp(1.65rem, 4vw, 2.45rem); }
+    p { max-width: 70ch; margin: .7rem 0; }
+    main > section { padding-block: clamp(1.5rem, 5vw, 3rem); border-bottom: 1px solid var(--line); }
+    a { color: var(--accent); text-underline-offset: .2em; }
+    :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+    code { font: .9em ui-monospace, monospace; overflow-wrap: anywhere; }
+    .controls, .buttons, .modes, .legend { display: flex; flex-wrap: wrap; gap: .5rem; }
+    .controls { align-items: end; gap: .75rem 1rem; margin-block: 1rem; }
+    .field { display: grid; gap: .25rem; }
+    label[for], legend { font-weight: 650; }
+    fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+    legend { margin-bottom: .25rem; }
+    select, button, .modes label { font: inherit; color: inherit; min-height: 2.75rem; border: 1px solid #87978f; border-radius: .4rem; background: white; padding: .4rem .7rem; cursor: pointer; }
+    select { width: 100%; }
+    .modes label { display: flex; align-items: center; gap: .45rem; }
+    input[type="radio"] { accent-color: var(--accent); margin: 0; }
+    .modes label:has(:checked) { background: var(--wash); border-color: var(--accent); }
+    button[aria-disabled="true"] { opacity: .58; cursor: default; }
+    .primary { background: var(--accent); border-color: var(--accent); color: white; }
+    .demo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; gap: 1rem 1.5rem; }
+    figure { margin: 0; }
+    canvas { display: block; width: 100%; height: auto; background: white; border: 1px solid var(--line); border-radius: .75rem; }
+    figcaption { color: var(--muted); font-size: .9rem; }
+    .legend { list-style: none; padding: 0; margin: .5rem 0 0; gap: .25rem .9rem; }
+    .legend span { font-weight: 700; }
+    .pair { color: var(--pair); }
+    .found { color: var(--accent); }
+    .missing { color: var(--missing); }
+    .readout { background: white; border: 1px solid var(--line); border-radius: .75rem; padding: 1rem; }
+    .buttons { margin-block: .75rem; }
+    #outcome { font-weight: 700; margin-bottom: .15rem; }
+    #calculation { margin-top: .2rem; }
+    #corners { margin-block: .35rem .65rem; padding-inline-start: 1.35rem; }
+    #tally { border-top: 1px solid var(--line); padding-top: .65rem; margin-bottom: 0; }
+    .example-totals { color: var(--muted); font-variant-numeric: tabular-nums; }
+    footer { padding-block: 1.25rem 2rem; }
+    @media (max-width: 44rem) { .demo { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <p class="context">Advent of Code 2026 · Day 3</p>
+      <h1>Squares on a grid</h1>
+      <p>Every <code>#</code> marks a point. Pick two marked points, work out where the other two corners would land, and check whether both are marked. Part 1 starts with a top edge. Part 2 starts with a diagonal, which also finds tilted squares.</p>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section aria-labelledby="explore-heading">
+      <h2 id="explore-heading">Test a pair of points</h2>
+      <div class="controls">
+        <div class="field">
+          <label for="example">Example grid</label>
+          <select id="example">
+            <option value="0">1 · Spaced points</option>
+            <option value="1">2 · Four corners</option>
+            <option value="2">3 · Full grid</option>
+          </select>
+        </div>
+        <fieldset>
+          <legend>Count using</legend>
+          <div class="modes">
+            <label><input type="radio" name="part" value="1" checked> Part 1 · Top edges</label>
+            <label><input type="radio" name="part" value="2"> Part 2 · Diagonals</label>
+          </div>
+        </fieldset>
+      </div>
+      <p id="example-totals" class="example-totals"></p>
+      <div class="demo">
+        <figure>
+          <canvas id="grid" width="600" height="600" role="img" aria-label="Grid of marked points with the selected pair and the two calculated corners" aria-describedby="board-description outcome corners">The selected pair and calculated corners are listed beside this grid.</canvas>
+          <figcaption>
+            <ul class="legend">
+              <li><span aria-hidden="true">●</span> Marked point</li>
+              <li><span class="pair" aria-hidden="true">●</span> Selected pair</li>
+              <li><span class="found" aria-hidden="true">■</span> Marked corner</li>
+              <li><span class="missing" aria-hidden="true">×</span> Missing corner</li>
+            </ul>
+            x increases rightward. y increases downward.
+            <p id="board-description" hidden></p>
+          </figcaption>
+        </figure>
+        <div class="readout">
+          <div class="field">
+            <label for="candidate" id="candidate-label">Candidate top edge</label>
+            <select id="candidate"></select>
+          </div>
+          <div class="buttons">
+            <button type="button" id="previous">Previous pair</button>
+            <button type="button" id="next">Next pair</button>
+            <button type="button" class="primary" id="next-square">Next square</button>
+          </div>
+          <div aria-live="polite" aria-atomic="true">
+            <p id="outcome"></p>
+            <p id="calculation"></p>
+            <ul id="corners"></ul>
+            <p id="tally"></p>
+          </div>
+          <div class="buttons">
+            <button type="button" id="other-diagonal" hidden>Try the other diagonal</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section aria-labelledby="edge-heading">
+      <h2 id="edge-heading">Part 1 counts each top edge once</h2>
+      <p><code>input/1</code> turns each marked cell into a <code>{column, row}</code> tuple, starting at <code>{0, 0}</code>. <code>part1/1</code> puts the points in a <code>MapSet</code> for membership checks and groups them by row.</p>
+      <p>For each pair in a row where <code>left &lt; right</code>, the side length is <code>right - left</code>. Add it to the row to get the bottom row. Both bottom corners must be present. Each axis-aligned square has exactly one top edge, so every successful pair adds one.</p>
+    </section>
+
+    <section aria-labelledby="diagonal-heading">
+      <h2 id="diagonal-heading">Part 2 counts both diagonals</h2>
+      <p><code>count_diagonals/3</code> tries each unordered pair of marked points <code>A</code> and <code>B</code>. Their midpoint <code>M</code> is the center of the proposed square. Rotate the vector from <code>A</code> to <code>B</code> by 90° to get <code>(−dy, dx)</code>. Move half that vector in each direction from <code>M</code> to find the other corners.</p>
+      <p>Elixir works with doubled coordinates until the parity check. If <code>x1 + x2 − dy</code> is odd, both calculated corners fall between grid points. The x and y numerators have the same parity because both reduce to <code>x1 + x2 + y1 + y2</code> modulo 2. Integer corners still need to pass the membership checks.</p>
+      <p>Every square has two diagonals, so <code>part2/1</code> divides the number of successful pairs by two. Select <strong>Try the other diagonal</strong> on a successful Part 2 candidate to see the same square from its second pair.</p>
+    </section>
+    <footer><a href="../lib/aoc/day3.ex">Read the Elixir solution</a></footer>
+  </main>
+
+  <script>
+    const examples = [
+      ['#.#.#', '.....', '#.#.#', '.....', '#.#.#'],
+      ['.#..#', '.....', '.....', '.#..#', '.....'],
+      ['#####', '#####', '#####', '#####', '#####'],
+    ];
+    const get = id => document.getElementById(id);
+    const example = get('example');
+    const candidate = get('candidate');
+    const otherDiagonal = get('other-diagonal');
+    const mode = document.querySelectorAll('input[name="part"]');
+    const grid = get('grid');
+    const ctx = grid.getContext('2d');
+    const styles = getComputedStyle(document.documentElement);
+    const ink = styles.getPropertyValue('--ink');
+    const pair = styles.getPropertyValue('--pair');
+    const found = styles.getPropertyValue('--accent');
+    const missing = styles.getPropertyValue('--missing');
+    const line = styles.getPropertyValue('--line');
+    const wash = styles.getPropertyValue('--wash');
+    let points, occupied, candidates, diagonals, index;
+
+    const coordinate = ([x, y]) => `(${x}, ${y})`;
+    const pairLabel = ({ a, b }) => `${coordinate(a)} → ${coordinate(b)}`;
+
+    function checkPair(a, b, useDiagonals) {
+      const [x1, y1] = a;
+      const [x2, y2] = b;
+      const dx = x2 - x1;
+      const dy = y2 - y1;
+      const center = [(x1 + x2) / 2, (y1 + y2) / 2];
+      const corners = useDiagonals
+        ? [[center[0] - dy / 2, center[1] + dx / 2], [center[0] + dy / 2, center[1] - dx / 2]]
+        : [[x1, y1 + dx], [x2, y1 + dx]];
+      const matches = corners.map(point => occupied.has(point.join(',')));
+      return { a, b, dx, dy, center, corners, matches, square: matches.every(Boolean) };
+    }
+
+    function allPairs(useDiagonals) {
+      const pairs = [];
+      for (let i = 0; i < points.length; i++) {
+        for (const b of points.slice(i + 1)) {
+          const a = points[i];
+          if (useDiagonals || a[1] === b[1]) pairs.push(checkPair(a, b, useDiagonals));
+        }
+      }
+      return pairs;
+    }
+
+    function draw(check) {
+      const { a, b, center, corners: [c, d], matches, square } = check;
+      const rowCount = examples[example.value].length;
+      const columnCount = examples[example.value][0].length;
+      const xs = [0, columnCount - 1, c[0], d[0]];
+      const ys = [0, rowCount - 1, c[1], d[1]];
+      const left = Math.floor(Math.min(...xs));
+      const top = Math.floor(Math.min(...ys));
+      const width = Math.ceil(Math.max(...xs)) - left;
+      const height = Math.ceil(Math.max(...ys)) - top;
+      const scale = 455 / Math.max(width, height);
+      const plot = ([x, y]) => [300 + (x - left - width / 2) * scale, 300 + (y - top - height / 2) * scale];
+
+      function stroke(path, color, weight, dashed = false) {
+        ctx.beginPath();
+        ctx.moveTo(...plot(path[0]));
+        for (const point of path.slice(1)) ctx.lineTo(...plot(point));
+        ctx.strokeStyle = color;
+        ctx.lineWidth = weight;
+        ctx.setLineDash(dashed ? [8, 8] : []);
+        ctx.stroke();
+      }
+
+      function dot(point, radius, color) {
+        ctx.beginPath();
+        ctx.arc(...plot(point), radius, 0, 2 * Math.PI);
+        ctx.fillStyle = color;
+        ctx.fill();
+      }
+
+      ctx.clearRect(0, 0, grid.width, grid.height);
+      ctx.font = '22px ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      for (let x = 0; x < columnCount; x++) {
+        stroke([[x, 0], [x, rowCount - 1]], line, 2);
+        ctx.fillStyle = ink;
+        ctx.fillText(x, plot([x, 0])[0], plot([x, 0])[1] - 34);
+      }
+      for (let y = 0; y < rowCount; y++) {
+        stroke([[0, y], [columnCount - 1, y]], line, 2);
+        ctx.fillStyle = ink;
+        ctx.fillText(y, plot([0, y])[0] - 34, plot([0, y])[1]);
+      }
+
+      const outline = diagonals ? [a, c, b, d, a] : [a, b, d, c, a];
+      if (square) {
+        ctx.beginPath();
+        ctx.moveTo(...plot(a));
+        for (const point of outline.slice(1)) ctx.lineTo(...plot(point));
+        ctx.fillStyle = wash;
+        ctx.fill();
+      }
+      stroke(outline, square ? found : line, 3, !square);
+      if (diagonals) stroke([c, d], square ? found : missing, 3, true);
+      stroke([a, b], pair, 5);
+      for (const point of points) dot(point, 6, ink);
+      if (diagonals) dot(center, 4, '#ffffff');
+      for (const point of [a, b]) {
+        dot(point, 11, pair);
+        dot(point, 3, '#ffffff');
+      }
+      [c, d].forEach((point, i) => {
+        const [x, y] = plot(point);
+        ctx.fillStyle = matches[i] ? found : missing;
+        if (matches[i]) ctx.fillRect(x - 9, y - 9, 18, 18);
+        else ctx.fillText('×', x, y);
+      });
+    }
+
+    function show(i) {
+      index = i;
+      const check = candidates[i];
+      const { dx, dy, center, corners, matches, square } = check;
+      const offGrid = !corners[0].every(Number.isInteger);
+      const tilted = diagonals && Math.abs(dx) !== Math.abs(dy);
+      candidate.value = i;
+      get('previous').setAttribute('aria-disabled', i === 0);
+      get('next').setAttribute('aria-disabled', i === candidates.length - 1);
+      get('outcome').textContent = square ? (tilted ? 'Tilted square found' : 'Axis-aligned square found')
+        : (offGrid ? 'The corners fall between grid points' : 'A required corner is missing');
+      get('calculation').textContent = diagonals
+        ? `Midpoint ${coordinate(center)}. Rotate (${dx}, ${dy}) to (${-dy}, ${dx}), then add and subtract half of that vector.`
+        : `Width ${dx}. From row ${check.a[1]}, move down ${dx} to row ${corners[0][1]}.`;
+      get('corners').replaceChildren(...corners.map((corner, j) => {
+        const item = document.createElement('li');
+        const location = offGrid ? 'between grid points' : matches[j] ? 'marked' : 'unmarked';
+        item.textContent = `${coordinate(corner)} · ${location}`;
+        return item;
+      }));
+      const hits = candidates.slice(0, i + 1).filter(entry => entry.square).length;
+      const counted = diagonals ? 'successful diagonal' : 'square';
+      get('tally').textContent = `${i + 1} of ${candidates.length} pairs checked. ${hits} ${counted}${hits === 1 ? '' : 's'} so far.`;
+      otherDiagonal.hidden = !diagonals || !square;
+      draw(check);
+    }
+
+    function load() {
+      const rows = examples[example.value];
+      points = [];
+      rows.forEach((row, y) => [...row].forEach((cell, x) => {
+        if (cell === '#') points.push([x, y]);
+      }));
+      occupied = new Set(points.map(point => point.join(',')));
+      diagonals = mode[1].checked;
+      const edges = allPairs(false);
+      const diagonalPairs = allPairs(true);
+      const aligned = edges.filter(entry => entry.square).length;
+      const hits = diagonalPairs.filter(entry => entry.square).length;
+      const total = hits / 2;
+      get('example-totals').textContent = `Part 1 · ${aligned} axis-aligned ${aligned === 1 ? 'square' : 'squares'}. Part 2 · ${total} total (${hits} diagonals ÷ 2).`;
+      get('board-description').textContent = `Marked points ${points.map(coordinate).join(', ')}.`;
+      get('candidate-label').textContent = diagonals ? 'Candidate diagonal' : 'Candidate top edge';
+      candidates = diagonals ? diagonalPairs : edges;
+      candidate.replaceChildren(...candidates.map((entry, i) => new Option(`${i + 1} · ${pairLabel(entry)}`, i)));
+      const firstTilted = diagonals ? candidates.findIndex(entry => entry.square && Math.abs(entry.dx) !== Math.abs(entry.dy)) : -1;
+      show(Math.max(0, firstTilted));
+    }
+
+    candidate.addEventListener('change', () => show(Number(candidate.value)));
+    example.addEventListener('change', load);
+    mode.forEach(input => input.addEventListener('change', load));
+    get('previous').addEventListener('click', () => { if (index > 0) show(index - 1); });
+    get('next').addEventListener('click', () => { if (index + 1 < candidates.length) show(index + 1); });
+    get('next-square').addEventListener('click', () => {
+      for (let offset = 1; offset <= candidates.length; offset++) {
+        const next = (index + offset) % candidates.length;
+        if (candidates[next].square) {
+          show(next);
+          break;
+        }
+      }
+    });
+    otherDiagonal.addEventListener('click', () => {
+      const keys = candidates[index].corners.map(point => point.join(','));
+      const partner = candidates.findIndex(({ a, b }) => keys.includes(a.join(',')) && keys.includes(b.join(',')));
+      show(partner);
+    });
+    load();
+  </script>
+</body>
+</html>
