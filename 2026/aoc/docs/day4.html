@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Day 4 · Perilous Pier</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #f7f5ee;
+      --ink: #17243b;
+      --line: #c9d1cb;
+      --accent: #006451;
+      --wash: #ddf1e7;
+      --conflict: #962e2c;
+    }
+
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--paper); color: var(--ink); font: 1rem/1.6 system-ui, sans-serif; }
+    .wrap { width: min(100% - 2rem, 64rem); margin-inline: auto; }
+    header { background: var(--ink); color: white; padding-block: clamp(2rem, 6vw, 4rem); }
+    header p { color: #e0e8f5; }
+    header .context { color: #a9e3ce; margin-top: 0; font-size: .9rem; }
+    h1, h2 { font: 400 clamp(2rem, 6vw, 4.5rem)/1.08 Georgia, serif; margin: 0; }
+    h2 { font-size: clamp(1.65rem, 4vw, 2.45rem); }
+    p { max-width: 70ch; margin: .7rem 0; }
+    section { padding-block: clamp(1.5rem, 5vw, 3rem); border-bottom: 1px solid var(--line); }
+    a { color: var(--accent); text-underline-offset: .2em; }
+    :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+    code { font: .95em ui-monospace, monospace; overflow-wrap: anywhere; }
+    .controls { display: flex; flex-wrap: wrap; align-items: end; gap: .75rem 1rem; margin-block: 1rem; }
+    .field { display: grid; gap: .25rem; max-width: 100%; }
+    .field[hidden] { display: none; }
+    label { font-weight: 650; }
+    select, button { font: inherit; color: inherit; min-height: 2.75rem; border: 1px solid #87978f; border-radius: .4rem; background: white; padding: .4rem .7rem; }
+    button { background: var(--accent); color: white; border-color: var(--accent); cursor: pointer; }
+    .readout { background: white; border: 1px solid var(--line); border-radius: .75rem; padding: 1rem; }
+    .readout p:first-child { margin-top: 0; }
+    ol { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: .5rem; list-style: none; padding: 0; margin-bottom: 0; }
+    li { background: var(--wash); border-radius: .4rem; padding: .5rem .65rem; overflow-wrap: anywhere; }
+    li[data-conflict] { background: #fae7e5; color: var(--conflict); }
+    li strong { display: block; }
+    footer { padding-block: 1.25rem 2rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <p class="context">Advent of Code 2026 · Day 4</p>
+      <h1>Perilous Pier</h1>
+      <p>Find the shortest sequence of color instructions that can repeat to produce a barcode. A <code>?</code> accepts any color, and the barcode can end partway through a repeat.</p>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section aria-labelledby="demo-heading">
+      <h2 id="demo-heading">Try a repeat length</h2>
+      <p>Start with <code>rgbrgbrgbr</code> and compare lengths 2 and 3. At length 3, positions 1, 4, 7, and 10 all use slot 1 and agree on <code>r</code>.</p>
+      <noscript><p>Enable JavaScript to try the controls. The solution is explained below.</p></noscript>
+      <div id="demo" hidden>
+        <div class="controls">
+          <div class="field">
+            <label for="part">Example</label>
+            <select id="part">
+              <option value="1">Part 1 · Separate barcodes</option>
+              <option value="2">Part 2 · Joined barcode</option>
+            </select>
+          </div>
+          <div class="field" id="row-field">
+            <label for="row">Barcode</label>
+            <select id="row"></select>
+          </div>
+          <div class="field">
+            <label for="length">Repeat length</label>
+            <select id="length"></select>
+          </div>
+          <button type="button" id="shortest">Show shortest repeat</button>
+        </div>
+        <div class="readout">
+          <p>Barcode <code id="barcode"></code></p>
+          <p id="total"></p>
+          <p id="result" role="status"></p>
+          <ol id="slots" role="list" aria-label="Repeat slots"></ol>
+        </div>
+      </div>
+    </section>
+
+    <section aria-labelledby="part1-heading">
+      <h2 id="part1-heading">Part 1 starts each barcode at slot 1</h2>
+      <p>For a proposed length <code>k</code>, <code>produce/1</code> puts each known color in the slot given by <code>rem(index, k)</code>, using zero-based indices. The walkthrough displays slots and positions starting at 1.</p>
+      <p>Two different colors in a slot make that length impossible because an instruction prints the same color each time it repeats. If every slot agrees, use its known color or choose any color for an unconstrained slot. Try lengths in ascending order to find the shortest. The full barcode length always works because each slot then covers a single position.</p>
+      <p><code>part1/1</code> adds the shortest lengths of the six example barcodes. They are 3 + 2 + 5 + 4 + 1 + 1 = 16.</p>
+    </section>
+
+    <section aria-labelledby="part2-heading">
+      <h2 id="part2-heading">Part 2 keeps the repeat running across lines</h2>
+      <p><code>compact/1</code> joins the lines without a separator, then <code>part2/1</code> calls <code>produce/1</code> once. The second line starts at position 6 in the Part 2 example. With a repeat length of 16, its known <code>g</code> at position 7 shares slot 7 with position 23. Both positions require <code>g</code>.</p>
+      <p>Try length 15 on the joined example. Slot 1 would have to print <code>r</code> at position 1 and <code>v</code> at position 46. Length 16 is the first length whose slots all agree.</p>
+    </section>
+
+    <footer><a href="../lib/aoc/day4.ex">Read the Elixir solution</a></footer>
+  </main>
+
+  <script>
+    const separate = ['rgbrgbrgbr', '?rv', 'o??v???y', '??bg?v??', '??b?????', '???'];
+    const joined = [
+      'rro??', '?g', '?g???', '??r?????', '??g?', '??', 'yy?v?o', '???v',
+      'b?g??', '?y??v?or', '????r?o', '??', '?????', '?r??v?r',
+    ].join('');
+    const get = id => document.getElementById(id);
+    const part = get('part');
+    const row = get('row');
+    const length = get('length');
+
+    function repeatSlots(barcode, size) {
+      const slots = Array.from({ length: size }, () => new Map());
+      for (const [index, color] of Array.from(barcode).entries()) {
+        if (color === '?') continue;
+        const colors = slots[index % size];
+        if (!colors.has(color)) colors.set(color, []);
+        colors.get(color).push(index + 1);
+      }
+      return slots;
+    }
+
+    function shortestRepeat(barcode) {
+      for (let size = 1; size <= barcode.length; size++) {
+        if (repeatSlots(barcode, size).every(colors => colors.size < 2)) return size;
+      }
+      return 0;
+    }
+
+    function activeBarcode() {
+      return part.value === '1' ? separate[Number(row.value)] : joined;
+    }
+
+    function render() {
+      const barcode = activeBarcode();
+      const size = Number(length.value);
+      const slots = repeatSlots(barcode, size);
+      const conflicts = slots.filter(colors => colors.size > 1).length;
+      get('barcode').textContent = barcode;
+      get('result').textContent = conflicts
+        ? `Length ${size} fails. Conflicting slots: ${conflicts}.`
+        : `Length ${size} works. One possible repeat is ${slots.map(colors => colors.keys().next().value ?? 'r').join('')}.`;
+      get('slots').replaceChildren(...slots.map((colors, index) => {
+        const item = document.createElement('li');
+        const label = document.createElement('strong');
+        label.textContent = `Slot ${index + 1}${colors.size > 1 ? ' · Conflict' : ''}`;
+        item.toggleAttribute('data-conflict', colors.size > 1);
+        const positions = Array.from(colors, ([color, indices]) =>
+          `${color} at ${indices.join(', ')}`).join(' · ');
+        item.append(label, positions || 'Any color');
+        return item;
+      }));
+    }
+
+    function selectBarcode() {
+      const barcode = activeBarcode();
+      length.replaceChildren(...Array.from({ length: barcode.length }, (_, index) =>
+        new Option(index + 1, index + 1)));
+      length.value = Math.min(2, barcode.length);
+      render();
+    }
+
+    function selectPart() {
+      const isPartOne = part.value === '1';
+      get('row-field').hidden = !isPartOne;
+      if (isPartOne) {
+        const lengths = separate.map(shortestRepeat);
+        get('total').textContent = `Part 1 total: ${lengths.join(' + ')} = ${lengths.reduce((sum, size) => sum + size, 0)}.`;
+      } else {
+        get('total').textContent = `Part 2 total: ${shortestRepeat(joined)} instructions for the joined barcode.`;
+      }
+      selectBarcode();
+    }
+
+    row.replaceChildren(...separate.map((barcode, index) => new Option(barcode, index)));
+    part.addEventListener('change', selectPart);
+    row.addEventListener('change', selectBarcode);
+    length.addEventListener('change', render);
+    get('shortest').addEventListener('click', () => {
+      length.value = shortestRepeat(activeBarcode());
+      render();
+    });
+    selectPart();
+    get('demo').hidden = false;
+  </script>
+</body>
+</html>

@@ -2,6 +2,13 @@
 
 **TODO: Add description**
 
+## Solution walkthroughs
+
+- [Day 1](docs/day1.html)
+- [Day 2](docs/day2.html)
+- [Day 3](docs/day3.html)
+- [Day 4 · Perilous Pier](docs/day4.html)
+
 ## Tests
 
 Install [Elan](https://github.com/leanprover/elan) and make sure `lake` is on your
