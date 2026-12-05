@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Day 5 · Calculator buttons</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #f7f5ee;
+      --ink: #17243b;
+      --line: #c9d1cb;
+      --accent: #006451;
+    }
+
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--paper); color: var(--ink); font: 1rem/1.6 system-ui, sans-serif; }
+    .wrap { width: min(100% - 2rem, 64rem); margin-inline: auto; }
+    header { background: var(--ink); color: white; padding-block: clamp(2rem, 6vw, 4rem); }
+    header p { color: #e0e8f5; }
+    header .context { color: #a9e3ce; margin-top: 0; font-size: .9rem; }
+    h1, h2 { font: 400 clamp(2rem, 6vw, 4.5rem)/1.08 Georgia, serif; margin: 0; }
+    h2 { font-size: clamp(1.65rem, 4vw, 2.45rem); }
+    p { max-width: 70ch; margin: .7rem 0; }
+    section { padding-block: clamp(1.5rem, 5vw, 3rem); border-bottom: 1px solid var(--line); }
+    a { color: var(--accent); text-underline-offset: .2em; }
+    :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+    code { font: .95em ui-monospace, monospace; overflow-wrap: anywhere; }
+    .controls { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-block: 1rem; }
+    label { font-weight: 650; }
+    select, button { font: inherit; color: inherit; min-height: 2.75rem; border: 1px solid #87978f; border-radius: .4rem; background: white; padding: .4rem .7rem; }
+    button:not(:disabled) { cursor: pointer; }
+    button:disabled { color: #5a6468; background: #e8ebe6; }
+    #next { background: var(--accent); color: white; border-color: var(--accent); }
+    #next:disabled { background: #e8ebe6; color: #5a6468; border-color: #87978f; }
+    .readout { background: white; border: 1px solid var(--line); border-radius: .75rem; padding: 1rem; }
+    .readout p:first-child { margin-top: 0; }
+    footer { padding-block: 1.25rem 2rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <p class="context">Advent of Code 2026 · Day 5</p>
+      <h1>Calculator buttons</h1>
+      <p>Start at zero, press the available buttons in any order, and add up the distinct numbers the calculator can display.</p>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section aria-labelledby="demo-heading">
+      <h2 id="demo-heading">Explore one press at a time</h2>
+      <p>The example has six buttons <code>[9] [*9] [/2] [1-&gt;9] [oct] [bksp]</code>. From 0, only <code>[9]</code> discovers a new display. From 9, appending 9 gives 99, multiplying gives 81, halving gives 4, and converting to octal writes 11 on the display.</p>
+      <noscript><p>Enable JavaScript to step through the example. The solution is explained below.</p></noscript>
+      <div id="demo" hidden>
+        <div class="controls">
+          <label for="part">Rules</label>
+          <select id="part">
+            <option value="1">Part 1 · Up to three presses</option>
+            <option value="2">Part 2 · Four-digit display</option>
+          </select>
+          <button type="button" id="previous">Previous press</button>
+          <button type="button" id="next">Next press</button>
+          <button type="button" id="final">Show final total</button>
+        </div>
+        <div class="readout">
+          <p id="summary" role="status"></p>
+          <p id="values"></p>
+        </div>
+      </div>
+    </section>
+
+    <section aria-labelledby="part1-heading">
+      <h2 id="part1-heading">Part 1 allows up to three presses</h2>
+      <p><code>part1/1</code> generates button combinations with replacement, tries their permutations, and runs each sequence from 0. Order matters. For example, <code>[9] [*9]</code> gives 81, while <code>[*9] [9]</code> gives 9. The final displays are deduplicated before summing, so every number contributes once.</p>
+      <p>The walkthrough reaches the same displays by grouping them by the fewest presses needed. The example has 22 distinct displays and sums to 4,268.</p>
+    </section>
+
+    <section aria-labelledby="part2-heading">
+      <h2 id="part2-heading">Part 2 keeps pressing until no new displays appear</h2>
+      <p>Each display is a state. Every button gives a possible next state, so <code>reachable/3</code> applies every button to the displays discovered in the previous round. A press that would exceed 9,999 leaves the display where it was. For example, <code>[9]</code> on 1,000 would give 10,009, so it leaves 1,000 displayed.</p>
+      <p>Each display only needs to be explored once because its available moves depend solely on the number it shows. When a round discovers nothing new, every reachable display has been explored. The example reaches 8,040 distinct displays and sums to 35,332,647.</p>
+    </section>
+
+    <footer><a href="../lib/aoc/day5.ex">Read the Elixir solution</a></footer>
+  </main>
+
+  <script>
+    const get = id => document.getElementById(id);
+    const part = get('part');
+    const format = new Intl.NumberFormat('en');
+    const buttons = [
+      display => display * 10 + 9,
+      display => display * 9,
+      display => Math.floor(display / 2),
+      display => Number(String(display).replaceAll('1', '9')),
+      display => Number(display.toString(8)),
+      display => Math.floor(display / 10),
+    ];
+    let rounds, current;
+
+    function explore(pressLimit, displayLimit) {
+      let frontier = [0];
+      const seen = new Set(frontier);
+      let total = 0;
+      const rounds = [{ frontier, count: 1, total }];
+      while (rounds.length <= pressLimit) {
+        const discovered = [];
+        for (const display of frontier) {
+          for (const press of buttons) {
+            const result = press(display);
+            if (result > displayLimit || seen.has(result)) continue;
+            seen.add(result);
+            discovered.push(result);
+            total += result;
+          }
+        }
+        if (!discovered.length) break;
+        frontier = discovered.sort((a, b) => a - b);
+        rounds.push({ frontier, count: seen.size, total });
+      }
+      return rounds;
+    }
+
+    function render() {
+      const { frontier, count, total } = rounds[current];
+      const sample = frontier.slice(0, 24).map(value => format.format(value)).join(', ');
+      const remaining = frontier.length - Math.min(frontier.length, 24);
+      const isFinal = current === rounds.length - 1;
+      const result = `${format.format(count)} reached · Sum ${format.format(total)}`;
+      get('summary').textContent = `Round ${current} · ${result}${isFinal ? ' · Final total' : ''}`;
+      const label = current === 0 ? 'Starting display' : `New displays (${format.format(frontier.length)})`;
+      const suffix = remaining ? ` and ${format.format(remaining)} more` : '';
+      get('values').textContent = `${label} · ${sample}${suffix}`;
+      get('previous').disabled = current === 0;
+      get('next').disabled = isFinal;
+      get('final').disabled = isFinal;
+    }
+
+    function reset() {
+      rounds = part.value === '1' ? explore(3, Infinity) : explore(Infinity, 9999);
+      current = 0;
+      render();
+    }
+
+    part.addEventListener('change', reset);
+    get('previous').addEventListener('click', () => { current -= 1; render(); });
+    get('next').addEventListener('click', () => { current += 1; render(); });
+    get('final').addEventListener('click', () => { current = rounds.length - 1; render(); });
+    reset();
+    get('demo').hidden = false;
+  </script>
+</body>
+</html>
