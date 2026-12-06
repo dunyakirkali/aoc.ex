@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Day 6 · Wired lights</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #f7f5ee;
+      --ink: #17243b;
+      --line: #c9d1cb;
+      --accent: #006451;
+    }
+
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--paper); color: var(--ink); font: 1rem/1.6 system-ui, sans-serif; }
+    .wrap { width: min(100% - 2rem, 64rem); margin-inline: auto; }
+    header { background: var(--ink); color: white; padding-block: clamp(2rem, 6vw, 4rem); }
+    header p { color: #e0e8f5; }
+    header .context { color: #a9e3ce; margin-top: 0; font-size: .9rem; }
+    h1, h2 { font: 400 clamp(2rem, 6vw, 4.5rem)/1.08 Georgia, serif; margin: 0; }
+    h2 { font-size: clamp(1.65rem, 4vw, 2.45rem); }
+    p { max-width: 70ch; margin: .7rem 0; }
+    section { padding-block: clamp(1.5rem, 5vw, 3rem); border-bottom: 1px solid var(--line); }
+    a { color: var(--accent); text-underline-offset: .2em; }
+    :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+    code { font: .95em ui-monospace, monospace; overflow-wrap: anywhere; }
+    .controls { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-block: 1rem; }
+    label { font-weight: 650; }
+    select, button { font: inherit; color: inherit; min-height: 2.75rem; border: 1px solid #87978f; border-radius: .4rem; background: white; padding: .4rem .7rem; }
+    button:not(:disabled) { cursor: pointer; }
+    button:disabled { color: #5a6468; background: #e8ebe6; }
+    .primary { background: var(--accent); color: white; border-color: var(--accent); }
+    .primary:disabled { background: #e8ebe6; color: #5a6468; border-color: #87978f; }
+    [hidden] { display: none !important; }
+    .example { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 1.5rem; }
+    .grid {
+      flex: 0 1 18rem;
+      width: 100%;
+      display: grid;
+      grid-template: 3rem 1fr 3rem 1fr 3rem / 3rem 1fr 3rem 1fr 3rem;
+      aspect-ratio: 1;
+    }
+    .light {
+      display: grid;
+      place-items: center;
+      border: 2px solid #87978f;
+      border-radius: 50%;
+      background: white;
+      z-index: 1;
+      font-weight: 650;
+      line-height: 1.1;
+    }
+    .light small { font-size: .7rem; font-weight: 400; }
+    .light.reached { background: #d7eee5; border-color: var(--accent); }
+    .light.active { background: var(--accent); color: white; border-color: var(--accent); }
+    .wire { background: #87978f; align-self: center; height: 3px; }
+    .wire.vertical { height: auto; width: 3px; align-self: stretch; justify-self: center; }
+    .wire.active { background: var(--accent); }
+    .details { flex: 1 1 16rem; }
+    .details p:first-child { margin-top: 0; }
+    footer { padding-block: 1.25rem 2rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <p class="context">Advent of Code 2026 · Day 6</p>
+      <h1>Wired lights</h1>
+      <p>Find the light with the shortest worst-case route, then recover the grid coordinates from the same wiring.</p>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section aria-labelledby="part1-heading">
+      <h2 id="part1-heading">Part 1 finds the center</h2>
+      <p>Each input line lists the wires from one light. A wire can be crossed in either direction, and every crossing costs one step. <code>part1/1</code> runs a breadth-first search from each light. Each round visits the unvisited neighbors of the previous round, so a light’s first round gives its shortest distance from the start.</p>
+      <div id="search-demo" hidden>
+        <div class="controls">
+          <label for="start">Starting light</label>
+          <select id="start"></select>
+          <button type="button" id="search-back">Previous round</button>
+          <button type="button" id="search-next" class="primary">Next round</button>
+        </div>
+        <div class="example">
+          <div class="grid" id="search-grid" aria-hidden="true"></div>
+          <div class="details">
+            <p id="search-status" role="status"></p>
+          </div>
+        </div>
+      </div>
+      <p>The last round gives the maximum shortest distance, called the <em>eccentricity</em>. Try light 6, which reaches all lights in two rounds, and corner light 4, which needs four rounds to reach light 7. The solver minimizes the pair <code>{distance, numeric_id}</code>, so a tie goes to the smaller light ID. The example center is <strong>6</strong>, and the puzzle input center is <strong>1125</strong>.</p>
+    </section>
+
+    <section aria-labelledby="part2-heading">
+      <h2 id="part2-heading">Part 2 rebuilds the grid</h2>
+      <p>Four wires that form a cycle mark a unit square on this grid. Start with any square and give its corners temporary coordinates. For each of its edges, look for a second four-wire cycle that shares the edge. For example, the cycles 1–3–8–6–1 and 1–6–9–4–1 meet at the wire between 1 and 6.</p>
+      <div id="layout-demo" hidden>
+        <div class="controls">
+          <button type="button" id="layout-back">Previous step</button>
+          <button type="button" id="layout-next" class="primary">Next step</button>
+        </div>
+        <div class="example">
+          <div class="grid" id="layout-grid" aria-hidden="true"></div>
+          <div class="details">
+            <p id="layout-status" role="status"></p>
+          </div>
+        </div>
+      </div>
+      <p>Keep the shared corners in place and put the two new corners one unit across the edge, on the opposite side from the current square. If the current square is ordered <code>a, b, c, d</code>, the offset across <code>a–b</code> is <code>a − d</code>. Add it to <code>a</code> and <code>b</code> to place the new corners. <code>place_squares/4</code> repeats this until it has visited every square, using sorted corner IDs to identify squares it has already placed.</p>
+      <p>The temporary coordinates give the grid’s shape. To recover the puzzle coordinates, place light 1 at its given position, then try the eight axis orientations by swapping axes and choosing the sign of each axis. Keep the orientation that also puts lights 2 and 3 at their given coordinates.</p>
+      <p>In the example, those pins are 1 at (11, 20), 2 at (10, 22), and 3 at (12, 20). In the walkthrough, a temporary point <code>(u, v)</code> becomes <code>(11 + v, 20 + u)</code>, so light 7 moves from (2, 1) to <strong>(12, 22)</strong>. On the puzzle input, light 2026 is at <strong>(43, 57)</strong>.</p>
+    </section>
+
+    <footer><a href="../lib/aoc/day6.ex">Read the Elixir solution</a></footer>
+  </main>
+
+  <script>
+    const get = id => document.getElementById(id);
+    const lights = [
+      { id: 4, u: 0, v: -1 }, { id: 1, u: 0, v: 0 }, { id: 3, u: 0, v: 1 },
+      { id: 9, u: 1, v: -1 }, { id: 6, u: 1, v: 0 }, { id: 8, u: 1, v: 1 },
+      { id: 2, u: 2, v: -1 }, { id: 5, u: 2, v: 0 }, { id: 7, u: 2, v: 1 },
+    ];
+    const wires = [
+      [7, 8], [6, 9], [6, 8], [1, 4], [1, 6], [5, 7],
+      [5, 6], [5, 2], [9, 2], [9, 4], [3, 1], [8, 3],
+    ];
+    const squares = [[1, 3, 8, 6], [1, 6, 9, 4], [6, 8, 7, 5], [6, 5, 2, 9]];
+    const start = get('start');
+    let rounds, round;
+    let layoutStep = 0;
+
+    function search(source) {
+      const rounds = [[source]];
+      const visited = new Set([source]);
+      for (const frontier of rounds) {
+        const next = new Set();
+        for (const [a, b] of wires) {
+          if (frontier.includes(a) && !visited.has(b)) next.add(b);
+          if (frontier.includes(b) && !visited.has(a)) next.add(a);
+        }
+        if (!next.size) break;
+        for (const id of next) visited.add(id);
+        rounds.push([...next].sort((a, b) => a - b));
+      }
+      return rounds;
+    }
+
+    function draw(grid, { visible, highlighted, reached = [], coordinates, visibleWires = wires, activeWires = [] }) {
+      grid.replaceChildren();
+      for (const wire of visibleWires) {
+        const [a, b] = wire.map(id => lights.find(light => light.id === id));
+        const line = document.createElement('span');
+        line.className = 'wire';
+        if (a.v === b.v) line.classList.add('vertical');
+        if (activeWires.includes(wire)) line.classList.add('active');
+        line.style.gridArea = `${a.u + b.u + 1} / ${a.v + b.v + 3}`;
+        grid.append(line);
+      }
+      for (const { id, u, v } of lights) {
+        if (!visible.includes(id)) continue;
+        const light = document.createElement('span');
+        light.className = 'light';
+        light.style.gridArea = `${2 * u + 1} / ${2 * v + 3}`;
+        light.append(String(id));
+        if (reached.includes(id)) light.classList.add('reached');
+        if (highlighted.includes(id)) light.classList.add('active');
+        if (coordinates) {
+          const label = document.createElement('small');
+          label.textContent = coordinates(u, v);
+          light.append(label);
+        }
+        grid.append(light);
+      }
+    }
+
+    function renderSearch() {
+      const frontier = rounds[round];
+      const last = round === rounds.length - 1;
+      draw(get('search-grid'), {
+        visible: lights.map(light => light.id),
+        highlighted: frontier,
+        reached: rounds.slice(0, round).flat(),
+      });
+      const result = last ? ` Maximum shortest distance is ${round}.` : '';
+      get('search-status').textContent = `Round ${round} · Lights ${frontier.join(', ')}.${result}`;
+      get('search-back').disabled = round === 0;
+      get('search-next').disabled = last;
+    }
+
+    function resetSearch() {
+      rounds = search(Number(start.value));
+      round = 0;
+      renderSearch();
+    }
+
+    function renderLayout() {
+      const pinned = layoutStep === squares.length;
+      const placed = squares.slice(0, layoutStep + 1);
+      const square = squares[layoutStep];
+      const squareWires = corners => wires.filter(wire => wire.every(id => corners.includes(id)));
+      const visibleWires = wires.filter(wire => placed.some(corners => wire.every(id => corners.includes(id))));
+      const coordinates = pinned ? (u, v) => `${11 + v}, ${20 + u}` : (u, v) => `${u}, ${v}`;
+      draw(get('layout-grid'), {
+        visible: placed.flat(),
+        highlighted: pinned ? [7] : square,
+        coordinates,
+        visibleWires,
+        activeWires: pinned ? [] : squareWires(square),
+      });
+
+      const descriptions = [
+        'Place the first square, 1–3–8–6. Light 1 is at (0, 0).',
+        'Cross wire 1–6. Place light 4 at (0, −1) and light 9 at (1, −1).',
+        'Cross wire 6–8. Place light 5 at (2, 0) and light 7 at (2, 1).',
+        'Cross wire 6–5. Place light 2 at (2, −1). Light 9 already has its coordinates.',
+        'Match the three pins. Swap the axes and add (11, 20). Light 7 is at (12, 22).',
+      ];
+      get('layout-status').textContent = descriptions[layoutStep];
+      get('layout-back').disabled = layoutStep === 0;
+      get('layout-next').disabled = pinned;
+      get('layout-next').textContent = layoutStep === squares.length - 1 ? 'Match the pins' : 'Next step';
+    }
+
+    for (let id = 1; id <= lights.length; id++) start.add(new Option(String(id), String(id)));
+    start.value = '6';
+    start.addEventListener('change', resetSearch);
+    get('search-back').addEventListener('click', () => { round -= 1; renderSearch(); });
+    get('search-next').addEventListener('click', () => { round += 1; renderSearch(); });
+    get('layout-back').addEventListener('click', () => { layoutStep -= 1; renderLayout(); });
+    get('layout-next').addEventListener('click', () => { layoutStep += 1; renderLayout(); });
+    resetSearch();
+    renderLayout();
+    get('search-demo').hidden = false;
+    get('layout-demo').hidden = false;
+  </script>
+</body>
+</html>
