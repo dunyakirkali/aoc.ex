@@ -91,6 +91,7 @@
         </div>
       </div>
       <p>The last round gives the maximum shortest distance, called the <em>eccentricity</em>. Try light 6, which reaches all lights in two rounds, and corner light 4, which needs four rounds to reach light 7. The solver minimizes the pair <code>{distance, numeric_id}</code>, so a tie goes to the smaller light ID. The example center is <strong>6</strong>, and the puzzle input center is <strong>1125</strong>.</p>
+      <p>From light 6, the first round reaches 1, 5, 8, and 9. The next round adds 2, 3, 4, and 7, covering the whole grid. For example, 2 can be reached through either 5 or 9. The set of newly reached lights counts it once and records its distance as two wires.</p>
     </section>
 
     <section aria-labelledby="part2-heading">

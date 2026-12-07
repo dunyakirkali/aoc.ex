@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Day 7 · Landmark clues</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #f7f5ee;
+      --ink: #17243b;
+      --line: #c9d1cb;
+      --accent: #006451;
+    }
+
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--paper); color: var(--ink); font: 1rem/1.6 system-ui, sans-serif; }
+    .wrap { width: min(100% - 2rem, 64rem); margin-inline: auto; }
+    header { background: var(--ink); color: white; padding-block: clamp(2rem, 6vw, 4rem); }
+    header p { color: #e0e8f5; }
+    header .context { color: #a9e3ce; margin-top: 0; font-size: .9rem; }
+    h1, h2 { font: 400 clamp(2rem, 6vw, 4.5rem)/1.08 Georgia, serif; margin: 0; }
+    h2 { font-size: clamp(1.65rem, 4vw, 2.45rem); }
+    p { max-width: 70ch; margin: .7rem 0; }
+    section { padding-block: clamp(1.5rem, 5vw, 3rem); border-bottom: 1px solid var(--line); }
+    a { color: var(--accent); text-underline-offset: .2em; }
+    :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+    code { font: .95em ui-monospace, monospace; overflow-wrap: anywhere; }
+    details { margin-block: .6rem; padding: .65rem 1rem; background: white; border: 1px solid var(--line); border-radius: .45rem; }
+    summary { font-weight: 650; cursor: pointer; }
+    details p:last-child { margin-bottom: 0; }
+    footer { padding-block: 1.25rem 2rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <p class="context">Advent of Code 2026 · Day 7</p>
+      <h1>Landmark clues</h1>
+      <p>Use fixed coordinates, offsets, and midpoints to locate the shovel and the spot marked X.</p>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section aria-labelledby="part1-heading">
+      <h2 id="part1-heading">Follow the clues to the shovel</h2>
+      <p><code>part1/1</code> starts with the clue for <code>SHOVEL</code> and follows references until it reaches landmarks with fixed coordinates. On the way back, it adds offsets and takes coordinate-wise midpoints.</p>
+
+      <details>
+        <summary>Find B from A</summary>
+        <p>A is at <code>(10606, 13707)</code>. B is offset by <code>(17, −161)</code>, giving <strong>(10623, 13546)</strong>.</p>
+      </details>
+      <details>
+        <summary>Find D between E and B</summary>
+        <p>E is at <code>(10379, 13888)</code>. Averaging its coordinates with B gives <code>((10379 + 10623) / 2, (13888 + 13546) / 2)</code>, so D is at <strong>(10501, 13717)</strong>.</p>
+      </details>
+      <details>
+        <summary>Find C from D</summary>
+        <p>C is offset from D by <code>(−91, 60)</code>, giving <strong>(10410, 13777)</strong>.</p>
+      </details>
+      <details>
+        <summary>Find the shovel between F and C</summary>
+        <p>F is at <code>(9960, 13817)</code>. Averaging its coordinates with C puts the shovel at <strong>(10185, 13797)</strong>.</p>
+      </details>
+
+      <p>The example also mentions G, whose offset is relative to H. The shovel’s clues never reference either landmark, so the recursive search never needs their coordinates.</p>
+    </section>
+
+    <section aria-labelledby="part2-heading">
+      <h2 id="part2-heading">Combine equations to locate X</h2>
+      <p>In the puzzle input, X is offset from BJHC, which has no defining line. The clues still constrain BJHC through other landmarks, so <code>part2/1</code> uses all the clues together as equations. Each landmark represents a pair of coordinates, and each equation applies to both coordinates.</p>
+
+      <details>
+        <summary>Write a clue as an equation</summary>
+        <ul>
+          <li>A fixed position gives <code>A = (10606, 13707)</code>.</li>
+          <li>An offset gives <code>B − A = (17, −161)</code>.</li>
+          <li>A midpoint gives <code>2D − E − B = (0, 0)</code>. Multiplying the midpoint equation by two keeps its coefficients integral.</li>
+        </ul>
+      </details>
+      <details>
+        <summary>Cancel BJHC using two real clues</summary>
+        <p>The input gives <code>X − BJHC = (29, −104)</code> and <code>DHM − BJHC = (29, −104)</code>. Subtracting the second equation from the first cancels BJHC and gives <strong>X = DHM</strong>.</p>
+      </details>
+      <details>
+        <summary>Use a midpoint clue in reverse</summary>
+        <p>Another clue puts PT between PTTCSG and DHM. So <code>2PT − PTTCSG − DHM = (0, 0)</code>. Combining that with <code>X = DHM</code> gives <strong><code>X = 2PT − PTTCSG</code></strong>. The midpoint clue supplies information about its endpoints as well as its center.</p>
+      </details>
+
+      <p>The solver stores each row as a map from landmark to coefficient. When two rows have the same pivot landmark, it multiplies the rows by the other row’s pivot coefficient and subtracts them, cancelling that landmark while keeping the arithmetic exact. It chooses X as a pivot only after every other landmark in a row is gone. For the puzzle input, the resulting row determines <strong>(17483, 13992)</strong>.</p>
+    </section>
+
+    <footer><a href="../lib/aoc/day7.ex">Read the Elixir solution</a></footer>
+  </main>
+</body>
+</html>

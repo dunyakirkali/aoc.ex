@@ -10,6 +10,7 @@
 - [Day 4 · Perilous Pier](docs/day4.html)
 - [Day 5 · Calculator buttons](docs/day5.html)
 - [Day 6 · Wired lights](docs/day6.html)
+- [Day 7 · Landmark clues](docs/day7.html)
 
 ## Tests
 
