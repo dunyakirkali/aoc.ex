@@ -86,7 +86,7 @@ defmodule Aoc.Day7 do
 
   def parse({:isat, _p, coords}, _g), do: coords
 
-  def parse({:from, to, [dx, dy], from}, graph) do
+  def parse({:from, _to, [dx, dy], from}, graph) do
     f =
       graph
       |> Enum.find(fn i ->

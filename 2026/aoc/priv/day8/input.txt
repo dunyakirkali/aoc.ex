@@ -1,0 +1,3 @@
+Seed: scqtfwkp
+Password start: 1324
+Password length: 16
