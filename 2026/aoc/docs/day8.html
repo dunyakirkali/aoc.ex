@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Day 8 · Password sequence</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #f7f5ee;
+      --ink: #17243b;
+      --line: #c9d1cb;
+      --accent: #006451;
+    }
+
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--paper); color: var(--ink); font: 1rem/1.6 system-ui, sans-serif; }
+    .wrap { width: min(100% - 2rem, 64rem); margin-inline: auto; }
+    header { background: var(--ink); color: white; padding-block: clamp(2rem, 6vw, 4rem); }
+    header p { color: #e0e8f5; }
+    header .context { color: #a9e3ce; margin-top: 0; font-size: .9rem; }
+    h1, h2 { font: 400 clamp(2rem, 6vw, 4.5rem)/1.08 Georgia, serif; margin: 0; }
+    h2 { font-size: clamp(1.65rem, 4vw, 2.45rem); }
+    p { max-width: 70ch; margin: .7rem 0; }
+    section { padding-block: clamp(1.5rem, 5vw, 3rem); border-bottom: 1px solid var(--line); }
+    a { color: var(--accent); text-underline-offset: .2em; }
+    :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+    code { font: .95em ui-monospace, monospace; overflow-wrap: anywhere; }
+    details { margin-block: .6rem; padding: .65rem 1rem; background: white; border: 1px solid var(--line); border-radius: .45rem; }
+    summary { font-weight: 650; cursor: pointer; }
+    details p:last-child { margin-bottom: 0; }
+    li + li { margin-top: .35rem; }
+    footer { padding-block: 1.25rem 2rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <p class="context">Advent of Code 2026 · Day 8</p>
+      <h1>Password sequence</h1>
+      <p>Grow a sequence by appending reversed slices, then trace distant letters back to the seed.</p>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section aria-labelledby="part1-heading">
+      <h2 id="part1-heading">Part 1 · Grow the sequence</h2>
+      <p>Number the letters from 1. At step <code>n</code>, read <code>n</code> letters from the current sequence starting at position <code>n</code>. Reverse that slice and append it. Later steps can read letters that earlier steps appended.</p>
+
+      <details open>
+        <summary>Grow the example seed <code>abcde</code></summary>
+        <ol>
+          <li>Read <code>a</code> at position 1 and append it to get <code>abcde<strong>a</strong></code>.</li>
+          <li>Read <code>bc</code> at positions 2–3 and append <code>cb</code> to get <code>abcdea<strong>cb</strong></code>.</li>
+          <li>Read <code>cde</code> at positions 3–5 and append <code>edc</code> to get <code>abcdeacb<strong>edc</strong></code>.</li>
+          <li>Read <code>deac</code> at positions 4–7 and append <code>caed</code> to get <code>abcdeacbedc<strong>caed</strong></code>. The <code>a</code> and <code>c</code> came from earlier appends.</li>
+        </ol>
+      </details>
+
+      <p><code>extend/3</code> runs these steps until the sequence covers the last requested position. The example asks for eight letters starting at 60, so step 11 takes the sequence to 71 letters and <code>part1/1</code> reads positions 60–67 to get <strong><code>dceacbed</code></strong>. The Elixir slice starts at index 59 because <code>String.slice/3</code> uses zero-based indexes.</p>
+    </section>
+
+    <section aria-labelledby="part2-heading">
+      <h2 id="part2-heading">Part 2 · Trace each letter back</h2>
+      <p>Part 2 adds <code>100,000,000,000,000</code> to the start position. Each appended letter is a copy of an earlier letter, so <code>letter_at/3</code> follows those copies backward until it reaches the seed.</p>
+
+      <details>
+        <summary>Find the step that created a position</summary>
+        <p>Each step adds one more letter than the previous step. With a seed of length <code>s</code>, the length after step <code>n</code> is <code>s + n × (n + 1) / 2</code>. The solver uses binary search to find the first step whose length reaches the requested position <code>p</code>. The preceding length <code>L</code> is smaller than <code>p</code>, so <code>p</code> belongs to that step’s append.</p>
+      </details>
+
+      <details>
+        <summary>Undo the reversal</summary>
+        <p>The appended block occupies positions <code>L + 1</code> through <code>L + n</code>. It copies source positions <code>n</code> through <code>2n − 1</code> in reverse. The first appended letter comes from <code>2n − 1</code> and the last comes from <code>n</code>.</p>
+        <p>At position <code>p</code>, the offset from the first appended letter is <code>p − (L + 1)</code>. Subtract that offset from <code>2n − 1</code> to get the source position <strong><code>L + 2n − p</code></strong>. Every jump goes to an earlier position, so repeating it eventually reaches the seed.</p>
+        <p>For example, step 4 appends <code>caed</code> to the previous 11 letters. Its first new position, 12, maps to <code>11 + 2 × 4 − 12 = 7</code>. Step 2 created position 7 from position 3, which is <strong><code>c</code></strong> in the seed.</p>
+      </details>
+
+      <details>
+        <summary>Trace the first letter of the distant password</summary>
+        <p>Position <code>100,000,000,000,060</code> first appears at step <code>14,142,136</code>. The length before that step is <code>99,999,998,250,185</code>, so the first backward jump lands at <code>26,534,397</code>.</p>
+        <p>The remaining jumps go to <code>12,148 → 259 → 45 → 14 → 5</code>. The fifth seed letter is <strong><code>e</code></strong>. Tracing all eight requested positions gives <strong><code>edebcaac</code></strong>.</p>
+      </details>
+    </section>
+
+    <footer><a href="../lib/aoc/day8.ex">Read the Elixir solution</a></footer>
+  </main>
+</body>
+</html>
