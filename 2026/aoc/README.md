@@ -12,6 +12,7 @@
 - [Day 6 · Wired lights](docs/day6.html)
 - [Day 7 · Landmark clues](docs/day7.html)
 - [Day 8 · Password sequence](docs/day8.html)
+- [Day 9 · Peaceful Parlor](docs/day9.html)
 
 ## Tests
 

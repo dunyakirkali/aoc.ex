@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Day 9 · Peaceful Parlor</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #f7f5ee;
+      --ink: #17243b;
+      --line: #c9d1cb;
+      --accent: #006451;
+    }
+
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--paper); color: var(--ink); font: 1rem/1.6 system-ui, sans-serif; }
+    .wrap { width: min(100% - 2rem, 64rem); margin-inline: auto; }
+    header { background: var(--ink); color: white; padding-block: clamp(2rem, 6vw, 4rem); }
+    header .context { color: #a9e3ce; margin-top: 0; font-size: .9rem; }
+    h1, h2 { font: 400 clamp(2rem, 6vw, 4.5rem)/1.08 Georgia, serif; margin: 0; }
+    h2 { font-size: clamp(1.65rem, 4vw, 2.45rem); }
+    p { max-width: 70ch; margin: .7rem 0; }
+    section { padding-block: clamp(1.5rem, 5vw, 3rem); border-bottom: 1px solid var(--line); }
+    a { color: var(--accent); text-underline-offset: .2em; }
+    :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+    code { font: .95em ui-monospace, monospace; overflow-wrap: anywhere; }
+    details { margin-block: .6rem; padding: .65rem 1rem; background: white; border: 1px solid var(--line); border-radius: .45rem; }
+    summary { font-weight: 650; cursor: pointer; }
+    li + li { margin-top: .35rem; }
+    .boards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: .75rem; margin-block: 1rem; }
+    figure { margin: 0; padding: .85rem 1rem; background: white; border: 1px solid var(--line); border-radius: .45rem; }
+    figcaption { font-weight: 650; }
+    pre { width: fit-content; margin: .4rem 0; font: 1.15rem/1.5 ui-monospace, monospace; letter-spacing: .22em; }
+    mark { background: #d3eee3; color: var(--ink); }
+    footer { padding-block: 1.25rem 2rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <p class="context">Advent of Code 2026 · Day 9</p>
+      <h1>Peaceful Parlor</h1>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section aria-labelledby="part1-heading">
+      <h2 id="part1-heading">Part 1 · Follow the forced connections</h2>
+      <p>Every trace has two exits. Off-board positions and obstructions (<code>#</code>) block an exit. A known neighbor requires the exit if it points toward the damaged tile, and blocks it otherwise. A damaged neighbor leaves that direction open.</p>
+
+      <details open>
+        <summary>Repair the top row of the first example</summary>
+        <ol>
+          <li>The top-left tile can only connect east and south, so it becomes <code>F</code>.</li>
+          <li>The damaged tile just left of the obstruction can only connect west and south, so it becomes <code>7</code>.</li>
+          <li>Those two tiles both point to the tile between them. Its exits must face west and east, giving <code>F-7#</code> at the start of the row.</li>
+        </ol>
+      </details>
+
+      <p>The solver checks every damaged tile for a unique shape. Each repair sends its neighbors back to the worklist. When the worklist empties, the first example still has 17 damaged tiles.</p>
+
+      <div class="boards">
+        <figure>
+          <figcaption>Damaged example</figcaption>
+          <pre>...#..
+......
+F...F.
+L..7..
+......
+...#..</pre>
+        </figure>
+        <figure>
+          <figcaption>After local deductions</figcaption>
+          <pre>F-7#F7
+L.....
+F..JF.
+L..7..
+F.....
+L-J#LJ</pre>
+        </figure>
+      </div>
+    </section>
+
+    <section aria-labelledby="part2-heading">
+      <h2 id="part2-heading">Part 2 · Keep the circuit open</h2>
+      <p>Every trace must belong to one loop. If the two damaged ends of a known path are adjacent, joining them would seal that path. The solver blocks that connection when the resulting loop would leave any trace outside it.</p>
+
+      <details open>
+        <summary>Rule out a four-tile loop</summary>
+        <p>In the top-right corner, <code>F7</code> already connects the two damaged tiles directly below it. Joining those two highlighted tiles would close a four-tile loop. The tile beneath <code>7</code> already connects north and sits at the right edge. Blocking its west exit leaves south as its only second exit, so it becomes <code>|</code>.</p>
+        <figure>
+          <figcaption>Adjacent ends of the top-right path</figcaption>
+          <pre>F7
+<mark>..</mark></pre>
+        </figure>
+      </details>
+
+      <p>Each newly blocked connection sends both ends back through the same local repair rules. The solver then walks the updated paths and repeats until there are no new deductions.</p>
+
+      <div class="boards">
+        <figure>
+          <figcaption>One closed loop</figcaption>
+          <pre>F-7#F7
+L7|FJ|
+FJLJFJ
+L7F7L7
+FJ|L7|
+L-J#LJ</pre>
+        </figure>
+      </div>
+    </section>
+
+    <section aria-labelledby="cost-heading">
+      <h2 id="cost-heading">Add up the print time</h2>
+      <p>The base times for <code>|</code>, <code>-</code>, <code>F</code>, <code>7</code>, <code>L</code>, and <code>J</code> are 2, 3, 5, 7, 11, and 13 microseconds. Multiply each known trace’s base time by <code>1 + row + 1000 × column</code>, using zero-based coordinates. Obstructions and unresolved tiles contribute nothing.</p>
+      <p>The bottom-right <code>J</code> in the first example is at column 5, row 5. It costs <code>13 × (1 + 5 + 5000) = 65,078</code> microseconds. The whole example costs <strong>290,521 µs</strong> after Part 1 and <strong>662,985 µs</strong> after Part 2.</p>
+    </section>
+
+    <footer><a href="../lib/aoc/day9.ex">Read the Elixir solution</a></footer>
+  </main>
+</body>
+</html>
