@@ -77,7 +77,6 @@ defmodule Aoc.Day10 do
     end
   end
 
-  # A broadcast can reduce each robot's remaining distance by at most one.
   defp remaining_broadcasts(robots, distances) do
     Enum.reduce(robots, 0, fn position, longest ->
       max(longest, Map.fetch!(distances, position))

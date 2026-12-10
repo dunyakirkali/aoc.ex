@@ -4,7 +4,7 @@ defmodule Day10Test do
 
   test "Part 1" do
     input = Aoc.Day10.input("priv/day10/input.txt")
-    assert Aoc.Day10.part1(input) == 1
+    assert Aoc.Day10.part1(input) == 27_845_836_800
   end
 
   test "Part 2" do
