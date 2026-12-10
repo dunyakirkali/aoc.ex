@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Day 10 · Robot broadcasts</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #f7f5ee;
+      --ink: #17243b;
+      --line: #c9d1cb;
+      --accent: #006451;
+    }
+
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--paper); color: var(--ink); font: 1rem/1.6 system-ui, sans-serif; }
+    .wrap { width: min(100% - 2rem, 64rem); margin-inline: auto; }
+    header { background: var(--ink); color: white; padding-block: clamp(2rem, 6vw, 4rem); }
+    header .context { color: #a9e3ce; margin-top: 0; font-size: .9rem; }
+    h1, h2 { font: 400 clamp(2rem, 6vw, 4.5rem)/1.08 Georgia, serif; margin: 0; }
+    h2 { font-size: clamp(1.65rem, 4vw, 2.45rem); }
+    p { max-width: 70ch; margin: .7rem 0; }
+    section { padding-block: clamp(1.5rem, 5vw, 3rem); border-bottom: 1px solid var(--line); }
+    a { color: var(--accent); text-underline-offset: .2em; }
+    :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+    code { font: .95em ui-monospace, monospace; overflow-wrap: anywhere; }
+    details, figure { margin: .75rem 0; padding: .8rem 1rem; background: white; border: 1px solid var(--line); border-radius: .45rem; }
+    summary, figcaption, label { font-weight: 650; }
+    summary { cursor: pointer; }
+    figure { width: min(100%, 32rem); }
+    pre { margin: .5rem 0; overflow-x: auto; font: clamp(.85rem, 3.8vw, 1.15rem)/1.45 ui-monospace, monospace; }
+    input[type="range"] { display: block; width: 100%; margin: .5rem 0; accent-color: var(--accent); }
+    output { display: block; }
+    footer { padding-block: 1.25rem 2rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <p class="context">Advent of Code 2026 · Day 10</p>
+      <h1>Robot broadcasts</h1>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section aria-labelledby="part1-heading">
+      <h2 id="part1-heading">Part 1 · Route each robot</h2>
+      <p>Every walkable tile becomes a vertex in an Erlang <code>:digraph</code>. Orthogonal neighbors get edges in both directions. The parser records each robot (<code>@</code>) and shelter (<code>S</code>) separately. Walls (<code>#</code>) have no vertices.</p>
+      <p><code>:digraph.get_short_path/3</code> finds the shortest route from a robot to a reachable shelter. A path with nine vertices contains eight moves. The first example region has three individual routes of 8, 8, and 12 moves, so its total is 28. The other regions total 36 and 48. Multiplying the three totals gives <strong>48,384</strong>.</p>
+    </section>
+
+    <section aria-labelledby="part2-heading">
+      <h2 id="part2-heading">Part 2 · Move the group together</h2>
+      <p>A search state records every robot’s position in a fixed order. A broadcast produces a new state by applying the same direction to each robot. Each robot checks its own neighboring tile and stays put if the way is blocked.</p>
+      <p>The first <code>R</code> keeps the left robot at <code>(1, 1)</code> and moves the others to <code>(8, 1)</code> and <code>(14, 1)</code>. A robot on a shelter still follows later commands. The search ends when all shelters are occupied at once.</p>
+
+      <figure>
+        <figcaption>First example region</figcaption>
+        <pre id="maze">###################
+#@#...#@....#@....#
+#.#.#.#.###.#.#####
+#...#.#.#.#.#.#...#
+#.#####.#.#.#.#.#.#
+#....S#...#S#...#S#
+###################</pre>
+        <div id="playback" hidden>
+          <label for="step">Broadcast step</label>
+          <input id="step" type="range" min="0" value="0">
+          <output id="step-status" for="step"></output>
+        </div>
+      </figure>
+
+      <p>The example region minima are <strong>21, 16, and 34</strong> broadcasts. Their product is <strong>11,424</strong>.</p>
+    </section>
+
+    <section aria-labelledby="search-heading">
+      <h2 id="search-heading">Why A* finds the minimum</h2>
+      <p>Each broadcast costs one, so breadth-first search in the group state graph would find a shortest sequence. The number of group states can grow quickly. A* uses a lower bound to decide which states to try first.</p>
+
+      <details open>
+        <summary>Find a lower bound on broadcasts remaining</summary>
+        <p>Start a breadth-first search from all shelters to get the distance from each tile to its nearest shelter. At any group state, take the largest of the robots’ distances. One broadcast can reduce any one robot’s distance by at most one, so the group needs at least that many broadcasts.</p>
+        <p>At the start of the first example, the distances are 8, 8, and 12. The lower bound is 12. The exact minimum is 21 because the robots must share their directions.</p>
+      </details>
+
+      <details>
+        <summary>Pick the next state with <code>:gb_sets</code></summary>
+        <p>The queue stores <code>{steps + lower_bound, -steps, positions}</code> in Erlang’s ordered set. <code>:gb_sets.take_smallest/1</code> removes the entry with the smallest estimated total. If estimates tie, the negative step count prefers the state further along.</p>
+        <p>The solver remembers the cheapest arrival at each state and skips stale entries. When it removes a goal state, its estimate is its actual cost. No state still waiting in the queue can lead to a cheaper answer, because each estimate is a lower bound.</p>
+      </details>
+    </section>
+
+    <footer><a href="../lib/aoc/day10.ex">Read the Elixir solution</a></footer>
+  </main>
+
+  <script>
+    const maze = document.querySelector('#maze');
+    const slider = document.querySelector('#step');
+    const stepStatus = document.querySelector('#step-status');
+    const commands = 'RRRRDLLLLDDDDRRUURRDD';
+    const directions = { R: [1, 0], L: [-1, 0], D: [0, 1], U: [0, -1] };
+    const starts = [];
+    const board = maze.textContent.split('\n').map((row, y) => Array.from(row, (tile, x) => {
+      if (tile === '@') {
+        starts.push([x, y]);
+        return '.';
+      }
+      return tile;
+    }));
+
+    const states = [starts];
+    for (const command of commands) {
+      const [dx, dy] = directions[command];
+      states.push(states.at(-1).map(([x, y]) => {
+        const nextTile = board[y + dy]?.[x + dx];
+        return nextTile && nextTile !== '#' ? [x + dx, y + dy] : [x, y];
+      }));
+    }
+
+    function renderStep() {
+      const step = Number(slider.value);
+      const robots = states[step];
+      const frame = board.map(row => [...row]);
+      for (const [x, y] of robots) frame[y][x] = '@';
+      maze.textContent = frame.map(row => row.join('')).join('\n');
+
+      const sheltered = robots.filter(([x, y]) => board[y][x] === 'S').length;
+      const instruction = step === 0 ? 'Start' : `Step ${step} of ${commands.length} (${commands[step - 1]})`;
+      stepStatus.textContent = `${instruction} · ${sheltered} of ${robots.length} robots in shelters`;
+      slider.setAttribute('aria-valuetext', stepStatus.textContent);
+    }
+
+    slider.max = commands.length;
+    slider.addEventListener('input', renderStep);
+    renderStep();
+    document.querySelector('#playback').hidden = false;
+  </script>
+</body>
+</html>
