@@ -7,9 +7,8 @@ defmodule Day10Test do
     assert Aoc.Day10.part1(input) == 1
   end
 
-  #
-  #   test "Part 2" do
-  #     input = Aoc.Day10.input("priv/day10/input.txt")
-  #     assert Aoc.Day10.part2(input) == 2
-  #   end
+  test "Part 2" do
+    input = Aoc.Day10.input("priv/day10/input.txt")
+    assert Aoc.Day10.part2(input) == 684_968_400
+  end
 end
