@@ -11,6 +11,28 @@ defmodule Aoc.Day11 do
     end)
   end
 
+  @doc """
+      iex> "priv/day11/example.txt" |> Aoc.Day11.input() |> Aoc.Day11.part2()
+      40
+  """
+  def part2(lines) do
+    Stream.iterate(1, &(&1 + 1))
+    |> Enum.take_while(fn i -> i < 20_260_000 end)
+    |> Enum.map(fn x ->
+      result =
+        lines
+        |> Enum.reduce(x, fn code, acc ->
+          {value, _updated_bindings} = Code.eval_string(code, acc: acc)
+          value
+        end)
+        |> Kernel.==(2026)
+
+      if result, do: x, else: nil
+    end)
+    |> Enum.filter(fn i -> i != nil end)
+    |> Enum.count()
+  end
+
   def input(filename) do
     filename
     |> File.read!()
