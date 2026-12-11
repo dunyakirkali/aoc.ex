@@ -9,6 +9,6 @@ defmodule Day11Test do
 
   test "Part 2" do
     input = Aoc.Day11.input("priv/day11/input.txt")
-    assert Aoc.Day11.part2(input) == 2
+    assert Aoc.Day11.part2(input) == 134_650_287_810_228
   end
 end
