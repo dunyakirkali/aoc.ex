@@ -11,7 +11,7 @@ defmodule Aoc.Day5 do
           combination <- SComb.combinations_with_replacement(actions, count),
           presses <- SComb.permutations(combination),
           uniq: true do
-        Enum.reduce(presses, 0, fn button, display -> press(display, button) end)
+        Enum.reduce(presses, 0, &press(&2, &1))
       end
 
     Enum.sum(values)

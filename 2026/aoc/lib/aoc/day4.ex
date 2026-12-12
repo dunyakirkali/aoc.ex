@@ -35,13 +35,15 @@ defmodule Aoc.Day4 do
     colors = String.graphemes(target)
     known_colors = Enum.reject(Enum.with_index(colors), fn {color, _index} -> color == "?" end)
 
-    Enum.find(1..length(colors), fn instruction_count ->
-      known_colors
-      |> Enum.group_by(fn {_color, index} -> rem(index, instruction_count) end, fn {color, _} ->
-        color
-      end)
-      |> Enum.all?(fn {_slot, colors} -> length(Enum.uniq(colors)) == 1 end)
+    Enum.find(1..length(colors), &fits_pattern?(known_colors, &1))
+  end
+
+  defp fits_pattern?(known_colors, instruction_count) do
+    known_colors
+    |> Enum.group_by(fn {_color, index} -> rem(index, instruction_count) end, fn {color, _} ->
+      color
     end)
+    |> Enum.all?(fn {_slot, colors} -> length(Enum.uniq(colors)) == 1 end)
   end
 
   @doc """

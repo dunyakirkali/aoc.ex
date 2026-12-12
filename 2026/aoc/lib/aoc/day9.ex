@@ -43,18 +43,18 @@ defmodule Aoc.Day9 do
   end
 
   defp loop_constraints(board, blocked, trace_count) do
-    Enum.reduce(board, {MapSet.new(), blocked, []}, fn {position, tile}, state ->
-      {seen, blocked, pending} = state
+    Enum.reduce(board, {MapSet.new(), blocked, []}, &check_trace(&1, &2, board, trace_count))
+  end
 
-      if tile in [".", "#"] or MapSet.member?(seen, position) do
-        state
-      else
-        {visited, ends} = trace_path(board, [position], seen, [])
-        path_size = MapSet.size(visited) - MapSet.size(seen)
+  defp check_trace({position, tile}, {seen, blocked, pending} = state, board, trace_count) do
+    if tile in [".", "#"] or MapSet.member?(seen, position) do
+      state
+    else
+      {visited, ends} = trace_path(board, [position], seen, [])
+      path_size = MapSet.size(visited) - MapSet.size(seen)
 
-        block_premature_loop(ends, {visited, blocked, pending}, path_size, trace_count)
-      end
-    end)
+      block_premature_loop(ends, {visited, blocked, pending}, path_size, trace_count)
+    end
   end
 
   defp block_premature_loop([], state, _path_size, _trace_count), do: state
@@ -92,16 +92,20 @@ defmodule Aoc.Day9 do
   defp repair(board, pending, blocked \\ MapSet.new())
   defp repair(board, [], _blocked), do: board
 
-  defp repair(board, [{x, y} = position | pending], blocked) do
+  defp repair(board, [position | pending], blocked) do
     if board[position] == "." do
-      adjacent = [{x, y - 1}, {x + 1, y}, {x, y + 1}, {x - 1, y}]
-
-      case possible_shapes(board, position, adjacent, blocked) do
-        [shape] -> repair(Map.put(board, position, shape), adjacent ++ pending, blocked)
-        _ -> repair(board, pending, blocked)
-      end
+      repair_damaged(board, position, pending, blocked)
     else
       repair(board, pending, blocked)
+    end
+  end
+
+  defp repair_damaged(board, {x, y} = position, pending, blocked) do
+    adjacent = [{x, y - 1}, {x + 1, y}, {x, y + 1}, {x - 1, y}]
+
+    case possible_shapes(board, position, adjacent, blocked) do
+      [shape] -> repair(Map.put(board, position, shape), adjacent ++ pending, blocked)
+      _ -> repair(board, pending, blocked)
     end
   end
 
@@ -114,12 +118,14 @@ defmodule Aoc.Day9 do
       end
 
     for shape <- ~w(| - F 7 L J),
-        exits = neighbors(shape, position),
-        Enum.all?(constraints, fn {neighbor, connects_back?} ->
-          connects? = neighbor in exits
-          connects? == connects_back?
-        end),
+        matches_constraints?(neighbors(shape, position), constraints),
         do: shape
+  end
+
+  defp matches_constraints?(exits, constraints) do
+    Enum.all?(constraints, fn {neighbor, connects_back?} ->
+      neighbor in exits == connects_back?
+    end)
   end
 
   def set_corners(map) do
@@ -161,18 +167,11 @@ defmodule Aoc.Day9 do
   def duration(_other), do: 0
 
   def input(filename) do
-    filename
-    |> File.read!()
-    |> String.split("\n", trim: true)
-    |> Enum.with_index()
-    |> Enum.flat_map(fn {line, y} ->
-      line
-      |> String.split("", trim: true)
-      |> Enum.with_index()
-      |> Enum.map(fn {char, x} ->
-        {{x, y}, char}
-      end)
-    end)
-    |> Enum.into(%{})
+    rows = filename |> File.read!() |> String.split("\n", trim: true)
+
+    for {line, y} <- Enum.with_index(rows),
+        {char, x} <- Enum.with_index(String.split(line, "", trim: true)),
+        into: %{},
+        do: {{x, y}, char}
   end
 end

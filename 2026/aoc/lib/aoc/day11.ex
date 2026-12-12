@@ -16,12 +16,14 @@ defmodule Aoc.Day11 do
   def part2(lines) do
     lines
     |> Enum.reduce(%{{:negative_infinity, :infinity} => 1}, &advance_intervals/2)
-    |> Enum.sum_by(fn {{low, high}, count} ->
-      if (low == :negative_infinity or low <= 2026) and (high == :infinity or high >= 2026),
-        do: count,
-        else: 0
-    end)
+    |> Enum.sum_by(&count_target/1)
   end
+
+  defp count_target({{low, high}, count})
+       when (low == :negative_infinity or low <= 2026) and (high == :infinity or high >= 2026),
+       do: count
+
+  defp count_target(_interval), do: 0
 
   defp advance_intervals(code, intervals) do
     {:=, _, [_, expression]} = Code.string_to_quoted!(code)
@@ -92,14 +94,16 @@ defmodule Aoc.Day11 do
     filename
     |> File.read!()
     |> String.split("\n", trim: true)
-    |> Enum.map(fn line ->
-      if String.contains?(line, "if") do
-        [l, r] = String.split(line, " = ")
-        [lf, rf] = String.split(r, " if ")
-        "#{l} = if #{rf}, do: #{lf}, else: acc"
-      else
-        line
-      end
-    end)
+    |> Enum.map(&rewrite_conditional/1)
+  end
+
+  defp rewrite_conditional(line) do
+    if String.contains?(line, "if") do
+      [l, r] = String.split(line, " = ")
+      [lf, rf] = String.split(r, " if ")
+      "#{l} = if #{rf}, do: #{lf}, else: acc"
+    else
+      line
+    end
   end
 end

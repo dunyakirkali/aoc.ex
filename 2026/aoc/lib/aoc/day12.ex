@@ -12,23 +12,11 @@ defmodule Aoc.Day12 do
     layouts = Map.new(rooms, fn {name, layout, _} -> {name, layout} end)
 
     summaries =
-      Map.new(rooms, fn {name, _, tiles} ->
-        floor = for {pos, "."} <- tiles, into: MapSet.new(), do: pos
-
-        edges =
-          for {x, y} = a <- floor, b <- [{x + 1, y}, {x, y + 1}], b in floor, do: {a, b, 1}
-
-        {name, summarize(edges, child_size)}
-      end)
+      Map.new(rooms, fn {name, _, tiles} -> {name, summarize_mundane(tiles, child_size)} end)
 
     {summaries, child_size} =
-      Enum.reduce(1..expansions//1, {summaries, child_size}, fn _, {summaries, size} ->
-        next =
-          Map.new(layouts, fn {name, layout} ->
-            {name, compose(layout, summaries, size, template_size)}
-          end)
-
-        {next, size * template_size}
+      Enum.reduce(1..expansions//1, {summaries, child_size}, fn _, state ->
+        expand_summaries(state, layouts, template_size)
       end)
 
     right = child_size * template_size - 1
@@ -40,6 +28,22 @@ defmodule Aoc.Day12 do
       _ -> []
     end)
     |> Enum.min(fn -> nil end)
+  end
+
+  defp summarize_mundane(tiles, size) do
+    floor = for {pos, "."} <- tiles, into: MapSet.new(), do: pos
+    edges = for {x, y} = a <- floor, b <- [{x + 1, y}, {x, y + 1}], b in floor, do: {a, b, 1}
+
+    summarize(edges, size)
+  end
+
+  defp expand_summaries({summaries, size}, layouts, template_size) do
+    next =
+      Map.new(layouts, fn {name, layout} ->
+        {name, compose(layout, summaries, size, template_size)}
+      end)
+
+    {next, size * template_size}
   end
 
   defp width(grid), do: Enum.count(grid, fn {{_, y}, _} -> y == 0 end)
@@ -127,21 +131,18 @@ defmodule Aoc.Day12 do
     filename
     |> File.read!()
     |> String.split("\n\n\n", trim: true)
-    |> Enum.map(fn room ->
-      [rn, r, m] = String.split(room, "\n\n", trim: true)
-      [_, t] = Regex.run(~r/^Room "([^"]+)":$/, rn)
+    |> Enum.map(&parse_room/1)
+  end
 
-      r =
-        for {row, y} <- Enum.with_index(String.split(r, "\n", trim: true)),
-            {tile, x} <- Enum.with_index(String.graphemes(row)),
-            do: {{x, y}, tile}
+  defp parse_room(room) do
+    [header, recursive, mundane] = String.split(room, "\n\n", trim: true)
+    [_, name] = Regex.run(~r/^Room "([^"]+)":$/, header)
+    {name, parse_grid(recursive), parse_grid(mundane)}
+  end
 
-      m =
-        for {row, y} <- Enum.with_index(String.split(m, "\n", trim: true)),
-            {tile, x} <- Enum.with_index(String.graphemes(row)),
-            do: {{x, y}, tile}
-
-      {t, r, m}
-    end)
+  defp parse_grid(grid) do
+    for {row, y} <- Enum.with_index(String.split(grid, "\n", trim: true)),
+        {tile, x} <- Enum.with_index(String.graphemes(row)),
+        do: {{x, y}, tile}
   end
 end

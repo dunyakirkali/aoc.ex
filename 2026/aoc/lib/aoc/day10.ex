@@ -6,13 +6,13 @@ defmodule Aoc.Day10 do
       48384
   """
   def part1(regions) do
-    regions
-    |> Enum.map(fn {graph, robots, shelters} ->
-      for robot <- robots, shelter <- shelters, reduce: 0 do
-        total -> total + path_length(graph, robot, shelter)
-      end
-    end)
-    |> Enum.product()
+    regions |> Enum.map(&total_path_length/1) |> Enum.product()
+  end
+
+  defp total_path_length({graph, robots, shelters}) do
+    for robot <- robots, shelter <- shelters, reduce: 0 do
+      total -> total + path_length(graph, robot, shelter)
+    end
   end
 
   defp path_length(graph, robot, shelter) do
@@ -46,11 +46,16 @@ defmodule Aoc.Day10 do
     neighbors = :digraph.out_neighbours(graph, position)
 
     steps =
-      for next <- [{x + 1, y}, {x - 1, y}, {x, y + 1}, {x, y - 1}] do
-        if next in neighbors, do: next, else: position
-      end
+      Enum.map(
+        [{x + 1, y}, {x - 1, y}, {x, y + 1}, {x, y - 1}],
+        &move_or_stay(&1, position, neighbors)
+      )
 
     List.to_tuple(steps)
+  end
+
+  defp move_or_stay(next, position, neighbors) do
+    if next in neighbors, do: next, else: position
   end
 
   defp shelter_distances(graph, queue, distances) do
@@ -95,16 +100,16 @@ defmodule Aoc.Day10 do
         steps
 
       true ->
-        next_steps = steps + 1
-
-        {queue, best} =
-          Enum.reduce(0..3, {queue, best}, fn direction, state ->
-            next = Enum.map(robots, &elem(Map.fetch!(moves, &1), direction))
-            enqueue_broadcast(next, next_steps, distances, state)
-          end)
-
+        {queue, best} = next_broadcasts(robots, steps + 1, moves, distances, {queue, best})
         broadcast_search(queue, best, moves, distances, shelters)
     end
+  end
+
+  defp next_broadcasts(robots, steps, moves, distances, state) do
+    Enum.reduce(0..3, state, fn direction, state ->
+      next = Enum.map(robots, &elem(Map.fetch!(moves, &1), direction))
+      enqueue_broadcast(next, steps, distances, state)
+    end)
   end
 
   defp enqueue_broadcast(next, steps, distances, {queue, best} = state) do
@@ -121,15 +126,17 @@ defmodule Aoc.Day10 do
     filename
     |> File.read!()
     |> String.split(~r/\r?\n\r?\n/, trim: true)
-    |> Enum.map(fn maze ->
-      tiles = tiles(maze)
+    |> Enum.map(&parse_region/1)
+  end
 
-      {
-        build_graph(tiles),
-        for({position, "@"} <- tiles, do: position),
-        for({position, "S"} <- tiles, do: position)
-      }
-    end)
+  defp parse_region(maze) do
+    tiles = tiles(maze)
+
+    {
+      build_graph(tiles),
+      for({position, "@"} <- tiles, do: position),
+      for({position, "S"} <- tiles, do: position)
+    }
   end
 
   def to_digraph(maze) do

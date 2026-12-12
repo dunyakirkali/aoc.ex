@@ -40,30 +40,23 @@ defmodule Aoc.Day6 do
 
     first_square = Enum.zip(square, [{0, 0}, {1, 0}, {1, 1}, {0, 1}])
     positions = place_squares(neighbours, [first_square], MapSet.new(), %{})
-    {origin_x, origin_y} = Map.fetch!(positions, "1")
+    origin = Map.fetch!(positions, "1")
     second_light = Map.fetch!(positions, "2")
     third_light = Map.fetch!(positions, "3")
     target = Map.fetch!(positions, to_string(id))
 
     matches =
-      for [{anchor_x, anchor_y}, second, third] <- [
+      for [anchor, second, third] <- [
             [{47, 30}, {29, 59}, {56, 35}],
             [{11, 20}, {10, 22}, {12, 20}]
           ],
           swap_axes <- [false, true],
           sign_x <- [-1, 1],
           sign_y <- [-1, 1],
-          orient = fn {x, y} ->
-            orient_point(
-              {x - origin_x, y - origin_y},
-              {anchor_x, anchor_y},
-              swap_axes,
-              {sign_x, sign_y}
-            )
-          end,
-          orient.(second_light) == second,
-          orient.(third_light) == third do
-        orient.(target)
+          orientation = {anchor, swap_axes, sign_x, sign_y},
+          orient_point(second_light, origin, orientation) == second,
+          orient_point(third_light, origin, orientation) == third do
+        orient_point(target, origin, orientation)
       end
 
     case matches do
@@ -72,7 +65,13 @@ defmodule Aoc.Day6 do
     end
   end
 
-  defp orient_point({dx, dy}, {anchor_x, anchor_y}, swap_axes, {sign_x, sign_y}) do
+  defp orient_point(
+         {x, y},
+         {origin_x, origin_y},
+         {{anchor_x, anchor_y}, swap_axes, sign_x, sign_y}
+       ) do
+    dx = x - origin_x
+    dy = y - origin_y
     {dx, dy} = if swap_axes, do: {dy, dx}, else: {dx, dy}
     {anchor_x + sign_x * dx, anchor_y + sign_y * dy}
   end
@@ -101,29 +100,30 @@ defmodule Aoc.Day6 do
     if MapSet.member?(seen, key) do
       place_squares(neighbours, pending, seen, positions)
     else
-      across_edges =
-        for [{a, {ax, ay}}, {b, {bx, by}}, {c, _}, {d, {dx, dy}}] <-
-              Enum.chunk_every(square ++ Enum.take(square, 3), 4, 1, :discard),
-            {other_c, other_d} <- squares_on_edge(neighbours, a, b),
-            other_c != c or other_d != d do
-          # The adjacent square extends one step away from d across the edge a-b.
-          offset_x = ax - dx
-          offset_y = ay - dy
-
-          [
-            {a, {ax, ay}},
-            {b, {bx, by}},
-            {other_c, {bx + offset_x, by + offset_y}},
-            {other_d, {ax + offset_x, ay + offset_y}}
-          ]
-        end
-
       place_squares(
         neighbours,
-        across_edges ++ pending,
+        adjacent_squares(neighbours, square) ++ pending,
         MapSet.put(seen, key),
         Map.merge(positions, Map.new(square))
       )
+    end
+  end
+
+  defp adjacent_squares(neighbours, square) do
+    for [{a, {ax, ay}}, {b, {bx, by}}, {c, _}, {d, {dx, dy}}] <-
+          Enum.chunk_every(square ++ Enum.take(square, 3), 4, 1, :discard),
+        {other_c, other_d} <- squares_on_edge(neighbours, a, b),
+        other_c != c or other_d != d do
+      # The adjacent square extends one step away from d across the edge a-b.
+      offset_x = ax - dx
+      offset_y = ay - dy
+
+      [
+        {a, {ax, ay}},
+        {b, {bx, by}},
+        {other_c, {bx + offset_x, by + offset_y}},
+        {other_d, {ax + offset_x, ay + offset_y}}
+      ]
     end
   end
 
@@ -154,15 +154,16 @@ defmodule Aoc.Day6 do
 
       {id, String.split(idss, ",", trim: true)}
     end)
-    |> Enum.reduce(:digraph.new(), fn {fid, ids}, graph ->
-      ids
-      |> Enum.reduce(graph, fn tid, graph ->
-        :digraph.add_vertex(graph, fid)
-        :digraph.add_vertex(graph, tid)
-        :digraph.add_edge(graph, fid, tid)
-        :digraph.add_edge(graph, tid, fid)
-        graph
-      end)
+    |> Enum.reduce(:digraph.new(), &add_wires/2)
+  end
+
+  defp add_wires({from, ids}, graph) do
+    Enum.reduce(ids, graph, fn to, graph ->
+      :digraph.add_vertex(graph, from)
+      :digraph.add_vertex(graph, to)
+      :digraph.add_edge(graph, from, to)
+      :digraph.add_edge(graph, to, from)
+      graph
     end)
   end
 end

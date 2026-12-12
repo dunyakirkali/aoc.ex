@@ -15,23 +15,24 @@ defmodule Aoc.Day7 do
   end
 
   def part2(graph) do
-    equations =
-      Enum.reduce(graph, %{}, fn clue, equations ->
-        {terms, coordinates} = equation(clue)
-
-        coefficients =
-          Enum.reduce(terms, %{}, fn {point, coefficient}, row ->
-            Map.update(row, point, coefficient, &(&1 + coefficient))
-          end)
-
-        eliminate(equations, coefficients, coordinates)
-      end)
+    equations = Enum.reduce(graph, %{}, &add_equation/2)
 
     case equations do
       %{"X" => {%{"X" => coefficient}, [x, y]}}
       when rem(x, coefficient) == 0 and rem(y, coefficient) == 0 ->
         Enum.join([div(x, coefficient), div(y, coefficient)], ",")
     end
+  end
+
+  defp add_equation(clue, equations) do
+    {terms, coordinates} = equation(clue)
+
+    coefficients =
+      Enum.reduce(terms, %{}, fn {point, coefficient}, row ->
+        Map.update(row, point, coefficient, &(&1 + coefficient))
+      end)
+
+    eliminate(equations, coefficients, coordinates)
   end
 
   defp equation({:isat, point, coordinates}), do: {[{point, 1}], coordinates}
@@ -42,7 +43,9 @@ defmodule Aoc.Day7 do
     coefficients = Map.reject(coefficients, fn {_, value} -> value == 0 end)
 
     # Pivot on X last so its row contains only X when the clues determine it.
-    case Enum.min_by(Map.keys(coefficients), &{&1 == "X", &1}, fn -> nil end) do
+    pivot = Enum.min_by(Map.keys(coefficients), &{&1 == "X", &1}, fn -> nil end)
+
+    case pivot do
       nil when x == 0 and y == 0 ->
         equations
 
@@ -56,19 +59,24 @@ defmodule Aoc.Day7 do
       :error ->
         Map.put(equations, pivot, {coefficients, [x, y]})
 
-      {:ok, {previous, [px, py]}} ->
-        scale = Map.fetch!(previous, pivot)
-        factor = Map.fetch!(coefficients, pivot)
-        scaled = Map.new(coefficients, fn {point, value} -> {point, value * scale} end)
-
-        reduced =
-          Enum.reduce(previous, scaled, fn {point, value}, row ->
-            product = value * factor
-            Map.update(row, point, -product, &(&1 - product))
-          end)
-
-        eliminate(equations, reduced, [x * scale - px * factor, y * scale - py * factor])
+      {:ok, previous} ->
+        {reduced, coordinates} = cancel_pivot(pivot, {coefficients, [x, y]}, previous)
+        eliminate(equations, reduced, coordinates)
     end
+  end
+
+  defp cancel_pivot(pivot, {coefficients, [x, y]}, {previous, [px, py]}) do
+    scale = Map.fetch!(previous, pivot)
+    factor = Map.fetch!(coefficients, pivot)
+    scaled = Map.new(coefficients, fn {point, value} -> {point, value * scale} end)
+
+    reduced =
+      Enum.reduce(previous, scaled, fn {point, value}, row ->
+        product = value * factor
+        Map.update(row, point, -product, &(&1 - product))
+      end)
+
+    {reduced, [x * scale - px * factor, y * scale - py * factor]}
   end
 
   def parse({:between, _item, [from, to]}, graph) do
@@ -108,25 +116,27 @@ defmodule Aoc.Day7 do
     filename
     |> File.read!()
     |> String.split("\n", trim: true)
-    |> Enum.map(fn line ->
-      cond do
-        String.contains?(line, " is at ") ->
-          [point, coords] = String.split(line, " is at ")
-          {:isat, point, String.split(coords, ",") |> Enum.map(&String.to_integer/1)}
+    |> Enum.map(&parse_clue/1)
+  end
 
-        String.contains?(line, " from ") ->
-          [h, from] = String.split(line, " from ")
-          [point, coords] = String.split(h, " is ")
-          {:from, point, String.split(coords, ",") |> Enum.map(&String.to_integer/1), from}
+  defp parse_clue(line) do
+    cond do
+      String.contains?(line, " is at ") ->
+        [point, coords] = String.split(line, " is at ")
+        {:isat, point, String.split(coords, ",") |> Enum.map(&String.to_integer/1)}
 
-        String.contains?(line, " is between ") ->
-          [t, points] = String.split(line, " is between ")
-          [p1, p2] = String.split(points, " and ")
-          {:between, t, [p1, p2]}
+      String.contains?(line, " from ") ->
+        [h, from] = String.split(line, " from ")
+        [point, coords] = String.split(h, " is ")
+        {:from, point, String.split(coords, ",") |> Enum.map(&String.to_integer/1), from}
 
-        true ->
-          line
-      end
-    end)
+      String.contains?(line, " is between ") ->
+        [t, points] = String.split(line, " is between ")
+        [p1, p2] = String.split(points, " and ")
+        {:between, t, [p1, p2]}
+
+      true ->
+        line
+    end
   end
 end
