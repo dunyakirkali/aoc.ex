@@ -35,6 +35,10 @@ defmodule Aoc.Day6 do
 
     first_square = Enum.zip(find_square!(neighbours), [{0, 0}, {1, 0}, {1, 1}, {0, 1}])
     positions = place_squares(neighbours, [first_square], MapSet.new(), %{})
+    match_anchors(positions, id)
+  end
+
+  defp match_anchors(positions, id) do
     origin = Map.fetch!(positions, "1")
     second_light = Map.fetch!(positions, "2")
     third_light = Map.fetch!(positions, "3")
