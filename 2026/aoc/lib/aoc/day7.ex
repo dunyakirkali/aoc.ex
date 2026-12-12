@@ -130,13 +130,19 @@ defmodule Aoc.Day7 do
         [point, coords] = String.split(h, " is ")
         {:from, point, String.split(coords, ",") |> Enum.map(&String.to_integer/1), from}
 
-      String.contains?(line, " is between ") ->
-        [t, points] = String.split(line, " is between ")
-        [p1, p2] = String.split(points, " and ")
-        {:between, t, [p1, p2]}
-
       true ->
+        parse_between_clue(line)
+    end
+  end
+
+  defp parse_between_clue(line) do
+    case String.split(line, " is between ") do
+      [^line] ->
         line
+
+      [target, points] ->
+        [first, second] = String.split(points, " and ")
+        {:between, target, [first, second]}
     end
   end
 end

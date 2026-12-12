@@ -33,12 +33,7 @@ defmodule Aoc.Day6 do
         {vertex, MapSet.new(:digraph.out_neighbours(graph, vertex))}
       end)
 
-    square =
-      Enum.find_value(neighbours, fn {a, adjacent} ->
-        Enum.find_value(adjacent, &first_square_on_edge(neighbours, a, &1))
-      end) || raise ArgumentError, "expected a grid with at least one square"
-
-    first_square = Enum.zip(square, [{0, 0}, {1, 0}, {1, 1}, {0, 1}])
+    first_square = Enum.zip(find_square!(neighbours), [{0, 0}, {1, 0}, {1, 1}, {0, 1}])
     positions = place_squares(neighbours, [first_square], MapSet.new(), %{})
     origin = Map.fetch!(positions, "1")
     second_light = Map.fetch!(positions, "2")
@@ -74,6 +69,12 @@ defmodule Aoc.Day6 do
     dy = y - origin_y
     {dx, dy} = if swap_axes, do: {dy, dx}, else: {dx, dy}
     {anchor_x + sign_x * dx, anchor_y + sign_y * dy}
+  end
+
+  defp find_square!(neighbours) do
+    Enum.find_value(neighbours, fn {a, adjacent} ->
+      Enum.find_value(adjacent, &first_square_on_edge(neighbours, a, &1))
+    end) || raise ArgumentError, "expected a grid with at least one square"
   end
 
   defp first_square_on_edge(neighbours, a, b) do

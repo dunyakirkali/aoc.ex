@@ -110,16 +110,19 @@ defmodule Aoc.Day9 do
   end
 
   defp possible_shapes(board, position, adjacent, blocked) do
-    constraints =
-      for neighbor <- adjacent,
-          tile = Map.get(board, neighbor, "#"),
-          tile != "." or MapSet.member?(blocked, trace_edge(position, neighbor)) do
-        {neighbor, tile not in ["#", "."] and position in neighbors(tile, neighbor)}
-      end
+    constraints = neighbor_constraints(board, position, adjacent, blocked)
 
     for shape <- ~w(| - F 7 L J),
         matches_constraints?(neighbors(shape, position), constraints),
         do: shape
+  end
+
+  defp neighbor_constraints(board, position, adjacent, blocked) do
+    for neighbor <- adjacent,
+        tile = Map.get(board, neighbor, "#"),
+        tile != "." or MapSet.member?(blocked, trace_edge(position, neighbor)) do
+      {neighbor, tile not in ["#", "."] and position in neighbors(tile, neighbor)}
+    end
   end
 
   defp matches_constraints?(exits, constraints) do

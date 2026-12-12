@@ -96,13 +96,17 @@ defmodule Aoc.Day10 do
       steps != Map.fetch!(best, robots) ->
         broadcast_search(queue, best, moves, distances, shelters)
 
-      estimate == steps and MapSet.new(robots) == shelters ->
+      all_shelters_reached?(estimate, steps, robots, shelters) ->
         steps
 
       true ->
         {queue, best} = next_broadcasts(robots, steps + 1, moves, distances, {queue, best})
         broadcast_search(queue, best, moves, distances, shelters)
     end
+  end
+
+  defp all_shelters_reached?(estimate, steps, robots, shelters) do
+    estimate == steps and MapSet.new(robots) == shelters
   end
 
   defp next_broadcasts(robots, steps, moves, distances, state) do

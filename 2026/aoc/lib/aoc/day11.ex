@@ -26,16 +26,7 @@ defmodule Aoc.Day11 do
   defp count_target(_interval), do: 0
 
   defp advance_intervals(code, intervals) do
-    {:=, _, [_, expression]} = Code.string_to_quoted!(code)
-
-    {operation, guard} =
-      case expression do
-        {:if, _, [{comparison, _, [_, limit]}, [do: body, else: _]]} ->
-          {affine(body), {comparison, integer(limit)}}
-
-        body ->
-          {affine(body), nil}
-      end
+    {operation, guard} = decode_instruction(code)
 
     for {interval, count} <- intervals,
         {{low, high}, transform} <- split_interval(interval, operation, guard),
@@ -47,19 +38,34 @@ defmodule Aoc.Day11 do
     end
   end
 
+  defp decode_instruction(code) do
+    {:=, _, [_, expression]} = Code.string_to_quoted!(code)
+
+    case expression do
+      {:if, _, [{comparison, _, [_, limit]}, [do: body, else: _]]} ->
+        {affine(body), {comparison, integer(limit)}}
+
+      body ->
+        {affine(body), nil}
+    end
+  end
+
   defp split_interval(interval, operation, nil), do: [{interval, operation}]
 
-  defp split_interval({low, high}, operation, {comparison, limit}) do
-    cut = if comparison == :<, do: limit, else: limit + 1
+  defp split_interval(interval, operation, {:<, limit}) do
+    {below, above} = partition_interval(interval, limit)
+    [{below, operation}, {above, {1, 0}}]
+  end
+
+  defp split_interval(interval, operation, {_comparison, limit}) do
+    {below, above} = partition_interval(interval, limit + 1)
+    [{below, {1, 0}}, {above, operation}]
+  end
+
+  defp partition_interval({low, high}, cut) do
     below = {low, if(high == :infinity, do: cut - 1, else: min(high, cut - 1))}
     above = {if(low == :negative_infinity, do: cut, else: max(low, cut)), high}
-    identity = {1, 0}
-
-    if comparison == :< do
-      [{below, operation}, {above, identity}]
-    else
-      [{below, identity}, {above, operation}]
-    end
+    {below, above}
   end
 
   defp affine({:+, _, [{:acc, _, _}, offset]}), do: {1, integer(offset)}
