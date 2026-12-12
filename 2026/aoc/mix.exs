@@ -31,7 +31,8 @@ defmodule Aoc.MixProject do
       {:fixpoint, "~> 0.22.7"},
       {:dantzig, "~> 0.2.0"},
       {:lynx, "~> 0.2.0", only: :test},
-      {:credo, "~> 1.7", only: [:dev, :test], runtime: false}
+      {:credo, "~> 1.7", only: [:dev, :test], runtime: false},
+      {:benchee, "~> 1.5", only: :dev}
     ]
   end
 end
