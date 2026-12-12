@@ -19,15 +19,14 @@ defmodule Aoc.Day12 do
         expand_summaries(state, layouts, template_size)
       end)
 
-    right = child_size * template_size - 1
-
     root
     |> compose(summaries, child_size, template_size)
-    |> Enum.flat_map(fn
-      {{0, _}, {^right, _}, distance} -> [distance]
-      _ -> []
-    end)
-    |> Enum.min(fn -> nil end)
+    |> shortest_crossing(child_size * template_size - 1)
+  end
+
+  defp shortest_crossing(edges, right) do
+    distances = for {{0, _}, {^right, _}, distance} <- edges, do: distance
+    Enum.min(distances, fn -> nil end)
   end
 
   defp summarize_mundane(tiles, size) do
@@ -57,31 +56,26 @@ defmodule Aoc.Day12 do
         {{ox + ax, oy + ay}, {ox + bx, oy + by}, distance}
       end
 
+    summarize(edges ++ doorway_joins(edges, child_size), child_size * template_size)
+  end
+
+  defp doorway_joins(edges, child_size) do
     ports =
       Enum.reduce(edges, MapSet.new(), fn {a, b, _}, ports ->
         ports |> MapSet.put(a) |> MapSet.put(b)
       end)
 
     # Join matching doors across child seams, once per undirected edge.
-    joins =
-      for {x, y} = a <- ports,
-          {b, axis} <- [{{x + 1, y}, x}, {{x, y + 1}, y}],
-          rem(axis, child_size) == child_size - 1,
-          b in ports,
-          do: {a, b, 1}
-
-    summarize(edges ++ joins, child_size * template_size)
+    for {x, y} = a <- ports,
+        {b, axis} <- [{{x + 1, y}, x}, {{x, y + 1}, y}],
+        rem(axis, child_size) == child_size - 1,
+        b in ports,
+        do: {a, b, 1}
   end
 
   # Keep all reachable boundary pairs, including pairs on the same side.
   defp summarize(edges, size) do
-    graph =
-      Enum.reduce(edges, %{}, fn {a, b, distance}, graph ->
-        graph
-        |> Map.update(a, [{b, distance}], &[{b, distance} | &1])
-        |> Map.update(b, [{a, distance}], &[{a, distance} | &1])
-      end)
-
+    graph = adjacency(edges)
     last = size - 1
 
     rim =
@@ -95,6 +89,14 @@ defmodule Aoc.Day12 do
         a < b,
         b in rim,
         do: {a, b, distance}
+  end
+
+  defp adjacency(edges) do
+    Enum.reduce(edges, %{}, fn {a, b, distance}, graph ->
+      graph
+      |> Map.update(a, [{b, distance}], &[{b, distance} | &1])
+      |> Map.update(b, [{a, distance}], &[{a, distance} | &1])
+    end)
   end
 
   defp distances(queue, graph, seen) do

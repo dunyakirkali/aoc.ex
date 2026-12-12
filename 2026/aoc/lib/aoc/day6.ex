@@ -44,24 +44,28 @@ defmodule Aoc.Day6 do
     third_light = Map.fetch!(positions, "3")
     target = Map.fetch!(positions, to_string(id))
 
-    matches =
-      for [anchor, second, third] <- [
-            [{47, 30}, {29, 59}, {56, 35}],
-            [{11, 20}, {10, 22}, {12, 20}]
-          ],
-          swap_axes <- [false, true],
-          sign_x <- [-1, 1],
-          sign_y <- [-1, 1],
-          orientation = {anchor, swap_axes, sign_x, sign_y},
-          orient_point(second_light, origin, orientation) == second,
-          orient_point(third_light, origin, orientation) == third do
-        orient_point(target, origin, orientation)
-      end
+    case matching_orientations(origin, second_light, third_light) do
+      [orientation] ->
+        {x, y} = orient_point(target, origin, orientation)
+        "#{x},#{y}"
 
-    case matches do
-      [{x, y}] -> "#{x},#{y}"
-      _ -> raise ArgumentError, "expected the fixed lights to identify one grid orientation"
+      _ ->
+        raise ArgumentError, "expected the fixed lights to identify one grid orientation"
     end
+  end
+
+  defp matching_orientations(origin, second_light, third_light) do
+    for [anchor, second, third] <- [
+          [{47, 30}, {29, 59}, {56, 35}],
+          [{11, 20}, {10, 22}, {12, 20}]
+        ],
+        swap_axes <- [false, true],
+        sign_x <- [-1, 1],
+        sign_y <- [-1, 1],
+        orientation = {anchor, swap_axes, sign_x, sign_y},
+        orient_point(second_light, origin, orientation) == second,
+        orient_point(third_light, origin, orientation) == third,
+        do: orientation
   end
 
   defp orient_point(

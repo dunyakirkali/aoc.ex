@@ -1,7 +1,7 @@
 defmodule Aoc.Credo.FunctionLength do
   use Credo.Check,
     category: :refactor,
-    param_defaults: [max_lines: 30],
+    param_defaults: [max_lines: 18],
     explanations: [
       check:
         "Limits the source span of each do/end function clause, including comments and blank lines.",
