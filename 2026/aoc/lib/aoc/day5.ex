@@ -1,4 +1,6 @@
 defmodule Aoc.Day5 do
+  @moduledoc "Finds displays reachable by calculator button presses."
+
   @doc """
       iex> "priv/day5/example.txt" |> Aoc.Day5.input() |> Aoc.Day5.part1()
       4268

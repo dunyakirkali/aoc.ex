@@ -1,4 +1,6 @@
 defmodule Aoc.Day11 do
+  @moduledoc "Runs accumulator programs and counts inputs that reach a target."
+
   @doc """
       iex> "priv/day11/example.txt" |> Aoc.Day11.input() |> Aoc.Day11.part1()
       3545

@@ -1,4 +1,6 @@
 defmodule Aoc.Day9 do
+  @moduledoc "Repairs damaged circuit traces and calculates print time."
+
   @doc """
       iex> "priv/day9/example.txt" |> Aoc.Day9.input() |> Aoc.Day9.part1()
       290521
@@ -50,22 +52,23 @@ defmodule Aoc.Day9 do
         {visited, ends} = trace_path(board, [position], seen, [])
         path_size = MapSet.size(visited) - MapSet.size(seen)
 
-        case ends do
-          [] ->
-            {visited, blocked, pending}
-
-          [{x1, y1} = first, {x2, y2} = last] ->
-            edge = trace_edge(first, last)
-
-            if path_size + 2 < trace_count and abs(x1 - x2) + abs(y1 - y2) == 1 and
-                 not MapSet.member?(blocked, edge) do
-              {visited, MapSet.put(blocked, edge), [first, last | pending]}
-            else
-              {visited, blocked, pending}
-            end
-        end
+        block_premature_loop(ends, {visited, blocked, pending}, path_size, trace_count)
       end
     end)
+  end
+
+  defp block_premature_loop([], state, _path_size, _trace_count), do: state
+
+  defp block_premature_loop([{x1, y1} = first, {x2, y2} = last], state, path_size, trace_count) do
+    {visited, blocked, pending} = state
+    edge = trace_edge(first, last)
+
+    if path_size + 2 < trace_count and abs(x1 - x2) + abs(y1 - y2) == 1 and
+         not MapSet.member?(blocked, edge) do
+      {visited, MapSet.put(blocked, edge), [first, last | pending]}
+    else
+      state
+    end
   end
 
   defp trace_path(_board, [], seen, ends), do: {seen, ends}

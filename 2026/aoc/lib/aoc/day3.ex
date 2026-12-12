@@ -1,4 +1,6 @@
 defmodule Aoc.Day3 do
+  @moduledoc "Counts axis-aligned and rotated squares on a lattice."
+
   @doc """
       iex> "priv/day3/example.txt" |> Aoc.Day3.input() |> Aoc.Day3.part1()
       5
@@ -76,21 +78,12 @@ defmodule Aoc.Day3 do
   def square?(_), do: false
 
   def input(filename) do
-    filename
-    |> File.read!()
-    |> String.split("\n", trim: true)
-    |> Enum.with_index()
-    |> Enum.reduce([], fn {line, row}, acc ->
-      line
-      |> String.graphemes()
-      |> Enum.with_index()
-      |> Enum.reduce(acc, fn {char, col}, acc ->
-        if char == "#" do
-          [{col, row} | acc]
-        else
-          acc
-        end
-      end)
-    end)
+    rows = filename |> File.read!() |> String.split("\n", trim: true)
+
+    for {line, row} <- Enum.with_index(rows),
+        {"#", col} <- Enum.with_index(String.graphemes(line)),
+        reduce: [] do
+      points -> [{col, row} | points]
+    end
   end
 end

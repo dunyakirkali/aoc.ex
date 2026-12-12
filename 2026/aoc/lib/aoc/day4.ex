@@ -1,4 +1,6 @@
 defmodule Aoc.Day4 do
+  @moduledoc "Finds repeating patterns in barcode instructions."
+
   @colors ~w(r o y g b v)
 
   @doc """
@@ -53,10 +55,12 @@ defmodule Aoc.Day4 do
     [prefix | suffixes] = String.split(target, "?")
 
     Enum.reduce(suffixes, Stream.map([prefix], & &1), fn suffix, options ->
-      Stream.flat_map(options, fn option ->
-        Enum.map(@colors, fn color -> option <> color <> suffix end)
-      end)
+      Stream.flat_map(options, &replace_wildcard(&1, suffix))
     end)
+  end
+
+  defp replace_wildcard(prefix, suffix) do
+    for color <- @colors, do: prefix <> color <> suffix
   end
 
   @doc """

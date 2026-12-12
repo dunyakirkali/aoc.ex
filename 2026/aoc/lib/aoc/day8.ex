@@ -1,4 +1,6 @@
 defmodule Aoc.Day8 do
+  @moduledoc "Reads letters from a string grown by reversed appends."
+
   @doc """
       iex> "priv/day8/example.txt" |> Aoc.Day8.input() |> Aoc.Day8.part1()
       "dceacbed"

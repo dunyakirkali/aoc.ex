@@ -1,4 +1,6 @@
 defmodule Aoc.Day2 do
+  @moduledoc "Finds the maximum click count on a color wheel."
+
   # Positions count forward from the starting r, whose next stop is a full lap away.
   @positions ~w(o y g b v r) |> Enum.with_index(1) |> Map.new()
   @wheel_size map_size(@positions)

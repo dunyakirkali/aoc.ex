@@ -1,4 +1,6 @@
 defmodule Aoc.Day10 do
+  @moduledoc "Routes robots to shelters, individually or by shared broadcasts."
+
   @doc """
       iex> "priv/day10/example.txt" |> Aoc.Day10.input() |> Aoc.Day10.part1()
       48384
@@ -6,23 +8,18 @@ defmodule Aoc.Day10 do
   def part1(regions) do
     regions
     |> Enum.map(fn {graph, robots, shelters} ->
-      robots
-      |> Enum.map(fn robot ->
-        shelters
-        |> Enum.map(fn shelter ->
-          case path = :digraph.get_short_path(graph, robot, shelter) do
-            false ->
-              0
-
-            _ ->
-              length(path) - 1
-          end
-        end)
-        |> Enum.sum()
-      end)
-      |> Enum.sum()
+      for robot <- robots, shelter <- shelters, reduce: 0 do
+        total -> total + path_length(graph, robot, shelter)
+      end
     end)
     |> Enum.product()
+  end
+
+  defp path_length(graph, robot, shelter) do
+    case :digraph.get_short_path(graph, robot, shelter) do
+      false -> 0
+      path -> length(path) - 1
+    end
   end
 
   @doc """
@@ -36,23 +33,24 @@ defmodule Aoc.Day10 do
   end
 
   defp minimum_broadcasts({graph, robots, shelters}) do
-    moves =
-      Map.new(:digraph.vertices(graph), fn {x, y} = position ->
-        neighbors = :digraph.out_neighbours(graph, position)
-
-        steps =
-          for next <- [{x + 1, y}, {x - 1, y}, {x, y + 1}, {x, y - 1}] do
-            if next in neighbors, do: next, else: position
-          end
-
-        {position, List.to_tuple(steps)}
-      end)
+    moves = Map.new(:digraph.vertices(graph), &{&1, broadcast_moves(graph, &1)})
 
     distances = shelter_distances(graph, :queue.from_list(shelters), Map.new(shelters, &{&1, 0}))
     estimate = remaining_broadcasts(robots, distances)
     queue = :gb_sets.singleton({estimate, 0, robots})
 
     broadcast_search(queue, %{robots => 0}, moves, distances, MapSet.new(shelters))
+  end
+
+  defp broadcast_moves(graph, {x, y} = position) do
+    neighbors = :digraph.out_neighbours(graph, position)
+
+    steps =
+      for next <- [{x + 1, y}, {x - 1, y}, {x, y + 1}, {x, y - 1}] do
+        if next in neighbors, do: next, else: position
+      end
+
+    List.to_tuple(steps)
   end
 
   defp shelter_distances(graph, queue, distances) do
@@ -65,15 +63,17 @@ defmodule Aoc.Day10 do
         neighbors = :digraph.in_neighbours(graph, position)
 
         {queue, distances} =
-          Enum.reduce(neighbors, {queue, distances}, fn neighbor, {queue, distances} ->
-            if Map.has_key?(distances, neighbor) do
-              {queue, distances}
-            else
-              {:queue.in(neighbor, queue), Map.put(distances, neighbor, distance)}
-            end
-          end)
+          Enum.reduce(neighbors, {queue, distances}, &enqueue_neighbor(&1, &2, distance))
 
         shelter_distances(graph, queue, distances)
+    end
+  end
+
+  defp enqueue_neighbor(neighbor, {queue, distances} = state, distance) do
+    if Map.has_key?(distances, neighbor) do
+      state
+    else
+      {:queue.in(neighbor, queue), Map.put(distances, neighbor, distance)}
     end
   end
 
@@ -98,20 +98,22 @@ defmodule Aoc.Day10 do
         next_steps = steps + 1
 
         {queue, best} =
-          Enum.reduce(0..3, {queue, best}, fn direction, {queue, best} ->
-            next =
-              Enum.map(robots, fn position -> elem(Map.fetch!(moves, position), direction) end)
-
-            if next_steps < Map.get(best, next, next_steps + 1) do
-              priority = next_steps + remaining_broadcasts(next, distances)
-              queue = :gb_sets.add({priority, -next_steps, next}, queue)
-              {queue, Map.put(best, next, next_steps)}
-            else
-              {queue, best}
-            end
+          Enum.reduce(0..3, {queue, best}, fn direction, state ->
+            next = Enum.map(robots, &elem(Map.fetch!(moves, &1), direction))
+            enqueue_broadcast(next, next_steps, distances, state)
           end)
 
         broadcast_search(queue, best, moves, distances, shelters)
+    end
+  end
+
+  defp enqueue_broadcast(next, steps, distances, {queue, best} = state) do
+    if steps < Map.get(best, next, steps + 1) do
+      priority = steps + remaining_broadcasts(next, distances)
+      queue = :gb_sets.add({priority, -steps, next}, queue)
+      {queue, Map.put(best, next, steps)}
+    else
+      state
     end
   end
 

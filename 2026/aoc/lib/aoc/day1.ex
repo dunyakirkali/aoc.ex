@@ -1,4 +1,6 @@
 defmodule Aoc.Day1 do
+  @moduledoc "Ranks values by frequency."
+
   @doc """
       iex> "priv/day1/example.txt" |> Aoc.Day1.input() |> Aoc.Day1.part1()
       186276

@@ -1,4 +1,6 @@
 defmodule Aoc.Day7 do
+  @moduledoc "Resolves landmark coordinates from relative clues."
+
   @doc """
       iex> "priv/day7/example.txt" |> Aoc.Day7.input() |> Aoc.Day7.part1()
       "10185,13797"
@@ -45,23 +47,27 @@ defmodule Aoc.Day7 do
         equations
 
       pivot ->
-        case Map.fetch(equations, pivot) do
-          :error ->
-            Map.put(equations, pivot, {coefficients, [x, y]})
+        eliminate_pivot(equations, pivot, coefficients, [x, y])
+    end
+  end
 
-          {:ok, {previous, [px, py]}} ->
-            scale = Map.fetch!(previous, pivot)
-            factor = Map.fetch!(coefficients, pivot)
-            scaled = Map.new(coefficients, fn {point, value} -> {point, value * scale} end)
+  defp eliminate_pivot(equations, pivot, coefficients, [x, y]) do
+    case Map.fetch(equations, pivot) do
+      :error ->
+        Map.put(equations, pivot, {coefficients, [x, y]})
 
-            reduced =
-              Enum.reduce(previous, scaled, fn {point, value}, row ->
-                product = value * factor
-                Map.update(row, point, -product, &(&1 - product))
-              end)
+      {:ok, {previous, [px, py]}} ->
+        scale = Map.fetch!(previous, pivot)
+        factor = Map.fetch!(coefficients, pivot)
+        scaled = Map.new(coefficients, fn {point, value} -> {point, value * scale} end)
 
-            eliminate(equations, reduced, [x * scale - px * factor, y * scale - py * factor])
-        end
+        reduced =
+          Enum.reduce(previous, scaled, fn {point, value}, row ->
+            product = value * factor
+            Map.update(row, point, -product, &(&1 - product))
+          end)
+
+        eliminate(equations, reduced, [x * scale - px * factor, y * scale - py * factor])
     end
   end
 

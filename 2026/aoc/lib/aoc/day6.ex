@@ -1,4 +1,6 @@
 defmodule Aoc.Day6 do
+  @moduledoc "Finds the center and coordinates of connected lights."
+
   @doc """
       iex> "priv/day6/example.txt" |> Aoc.Day6.input() |> Aoc.Day6.part1()
       6
@@ -33,12 +35,7 @@ defmodule Aoc.Day6 do
 
     square =
       Enum.find_value(neighbours, fn {a, adjacent} ->
-        Enum.find_value(adjacent, fn b ->
-          case squares_on_edge(neighbours, a, b) do
-            [{c, d} | _] -> [a, b, c, d]
-            [] -> nil
-          end
-        end)
+        Enum.find_value(adjacent, &first_square_on_edge(neighbours, a, &1))
       end) || raise ArgumentError, "expected a grid with at least one square"
 
     first_square = Enum.zip(square, [{0, 0}, {1, 0}, {1, 1}, {0, 1}])
@@ -57,10 +54,12 @@ defmodule Aoc.Day6 do
           sign_x <- [-1, 1],
           sign_y <- [-1, 1],
           orient = fn {x, y} ->
-            dx = x - origin_x
-            dy = y - origin_y
-            {dx, dy} = if swap_axes, do: {dy, dx}, else: {dx, dy}
-            {anchor_x + sign_x * dx, anchor_y + sign_y * dy}
+            orient_point(
+              {x - origin_x, y - origin_y},
+              {anchor_x, anchor_y},
+              swap_axes,
+              {sign_x, sign_y}
+            )
           end,
           orient.(second_light) == second,
           orient.(third_light) == third do
@@ -70,6 +69,18 @@ defmodule Aoc.Day6 do
     case matches do
       [{x, y}] -> "#{x},#{y}"
       _ -> raise ArgumentError, "expected the fixed lights to identify one grid orientation"
+    end
+  end
+
+  defp orient_point({dx, dy}, {anchor_x, anchor_y}, swap_axes, {sign_x, sign_y}) do
+    {dx, dy} = if swap_axes, do: {dy, dx}, else: {dx, dy}
+    {anchor_x + sign_x * dx, anchor_y + sign_y * dy}
+  end
+
+  defp first_square_on_edge(neighbours, a, b) do
+    case squares_on_edge(neighbours, a, b) do
+      [{c, d} | _] -> [a, b, c, d]
+      [] -> nil
     end
   end
 

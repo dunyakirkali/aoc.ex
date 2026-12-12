@@ -1,4 +1,6 @@
 defmodule Aoc.Day12 do
+  @moduledoc "Finds shortest routes through recursively assembled rooms."
+
   @doc """
       iex> "priv/day12/example.txt" |> Aoc.Day12.input() |> Aoc.Day12.part1()
       19472200
@@ -97,17 +99,21 @@ defmodule Aoc.Day12 do
     else
       {{distance, pos}, queue} = :gb_sets.take_smallest(queue)
 
-      if Map.has_key?(seen, pos) do
-        distances(queue, graph, seen)
-      else
-        queue =
-          Enum.reduce(Map.fetch!(graph, pos), queue, fn {next, weight}, queue ->
-            :gb_sets.add({distance + weight, next}, queue)
-          end)
-
-        distances(queue, graph, Map.put(seen, pos, distance))
-      end
+      visit(pos, distance, queue, graph, seen)
     end
+  end
+
+  defp visit(pos, _distance, queue, graph, seen) when is_map_key(seen, pos) do
+    distances(queue, graph, seen)
+  end
+
+  defp visit(pos, distance, queue, graph, seen) do
+    queue =
+      Enum.reduce(Map.fetch!(graph, pos), queue, fn {next, weight}, queue ->
+        :gb_sets.add({distance + weight, next}, queue)
+      end)
+
+    distances(queue, graph, Map.put(seen, pos, distance))
   end
 
   def expand(grid, templates, size) do
